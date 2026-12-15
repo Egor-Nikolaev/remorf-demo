@@ -398,8 +398,6 @@ html[data-input="pointer"] :focus-visible { outline: none !important; }
 .pp-review { background: var(--surface); border-radius: 24px; padding: 24px 28px 26px; display: grid; gap: 14px; align-content: start; }
 .pp-review__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pp-review__stars { display: flex; gap: 3px; color: var(--color-red); }
-.pp-review__src { display: inline-flex; line-height: 0; }
-.pp-review__src img { height: 12px; width: auto; }
 .pp-review__text { margin: 0; }
 .pp-review p:last-child { margin: 0; }
 

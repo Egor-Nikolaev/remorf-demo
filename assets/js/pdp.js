@@ -321,8 +321,7 @@ const reviewsSec = m => `<section class="pp-reviews pp-wrap" id="reviews">
       <p class="pp-t-caption pp-hero__muted">${m.rating.count} · ${m.rating.reviews}<br>${m.rating.source}</p>
     </div>
     <div class="pp-sec__main pp-reviews__list">${m.reviews.map(r => `<div class="pp-review">
-      <div class="pp-review__top"><div class="pp-review__stars" aria-label="${r.stars} из 5">${star(14).repeat(r.stars)}</div>
-        <span class="pp-review__src" title="Отзыв с Ozon"><img src="assets/img/brands/ozon.svg" alt="Ozon" width="56" height="12"></span></div>
+      <div class="pp-review__top"><div class="pp-review__stars" aria-label="${r.stars} из 5">${star(14).repeat(r.stars)}</div></div>
       <p class="pp-review__text">${r.text}</p>
       <p class="pp-t-caption pp-hero__muted">${r.name} · ${r.date}</p></div>`).join('')}</div>
   </div>
