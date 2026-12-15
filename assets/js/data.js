@@ -114,12 +114,12 @@ export const TEDDY = {
   },
   photos: [
     { src: T + 'packshot-sand.jpg', w: 864, h: 1152, alt: 'Диван Тедди песочного цвета на белом фоне' },
-    { src: T + 'life-rust.jpg', video: T + 'life-rust.mp4', w: 720, h: 1280, alt: 'Мужчина отдыхает на рыжем вельветовом диване в светлой гостиной' }, // [П]
+    { src: 'assets/img/sofa-teddy-sit.jpg', w: 584, h: 1024, alt: 'Девушка отдыхает на диване Тедди с пледом' },
     { src: T + 'packshot-terra.jpg', w: 864, h: 1152, alt: 'Диван Тедди терракотового цвета на белом фоне' },
-    { src: T + 'life-read.jpg', w: 720, h: 900, alt: 'Девушка читает под пледом на диване в тёплом вечернем свете' }, // [П]
-    { src: T + 'life-corduroy.jpg', w: 1200, h: 1318, alt: 'Вельветовый диван с подушками в тёплом вечернем свете' },
+    { src: 'assets/img/sofa-teddy-room.jpg', w: 803, h: 608, alt: 'Диван Тедди с рамой и пледом в гостиной' },
+    { src: 'assets/img/sofa-teddy-cat.jpg', w: 1200, h: 848, alt: 'Кот лежит на вельветовой обивке Тедди' },
   ],
-  storyMedia: { src: T + 'life-flip.jpg', video: T + 'life-flip.mp4', w: 720, h: 1280, alt: 'Сиденье дивана откидывают одним движением' }, // [П]
+  storyMedia: { src: 'assets/img/sofa-teddy-woman.jpg', w: 492, h: 960, alt: 'Сиденье дивана Тедди откидывают одним движением' },
   story: {
     lead: 'Днём диван, ночью кровать.',
     leadRest: 'Раскладывается в просторную кровать 200×200 см за пару движений — без механизмов.',

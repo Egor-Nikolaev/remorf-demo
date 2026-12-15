@@ -179,7 +179,7 @@ function story() {
             <span aria-hidden="true">${i + 1}</span></button></li>`).join('')}</ol>
         <div class="pp-story__slides">${slides.map(([lead, rest], i) => `<div class="pp-story__slide${i ? ' is-after' : ' is-on'}" data-slide="${i}"${i ? ' aria-hidden="true"' : ''}>${twoTone(lead, rest)}</div>`).join('')}</div>
       </div>
-      <div class="pp-photo pp-story__vert" data-fade><video src="${media.video}" poster="${media.src}" muted loop autoplay playsinline preload="metadata" aria-label="${media.alt}"></video></div>
+      <div class="pp-photo pp-story__vert" data-fade>${media.video ? `<video src="${media.video}" poster="${media.src}" muted loop autoplay playsinline preload="metadata" aria-label="${media.alt}"></video>` : `<img src="${media.src}" alt="${media.alt}" loading="lazy">`}</div>
     </div></div>
   </section>`;
 }
