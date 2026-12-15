@@ -1,4 +1,5 @@
-import { PRODUCTS, CATEGORIES, COLORS, REVIEWS, FAQ, rub, byId } from './data.js';
+import { PRODUCTS, CATEGORIES, COLORS, REVIEWS, FAQ, rub, byId, colorOf } from './data.js';
+import { renderPdp, bindPdp } from './pdp.js';
 
 const app = document.getElementById('app');
 const img = name => `assets/img/${name}.jpg`;
@@ -38,15 +39,12 @@ function addToCart(id, color, size) {
   store.set('cart', c);
 }
 const variant = (p, size) => p.sizes?.find(s => s.id === size) || p;
+// Подпись варианта в корзине: размер в см или комплектация («с рамой»)
+const sizeText = v => v.note || (v.label ? v.label + ' см' : '');
 
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>';
 const stub = text => `<p class="note">${text}</p>`;
 const head = (title, extra = '', rest = '') => `<div class="sec-head"><h2>${title}${rest ? ` <span class="rest">${rest}</span>` : ''}</h2>${extra}</div>`;
-const check = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8.2"/></svg>';
-// Главная кнопка: подпись и цена внутри, после нажатия подпись прокручивается в «✓ В корзине».
-const buyBtn = (v, label = 'В корзину') => `<button class="buybtn" type="button" data-add><span class="buybtn__label" aria-live="polite"><span>${label}</span><span aria-hidden="true">${check}В корзине</span></span>
-  <span class="buybtn__prices"><s data-old aria-label="Было ${rub(v.oldPrice)}">${rub(v.oldPrice)}</s><b data-price>${rub(v.price)}</b></span></button>`;
-
 function card(p) {
   const off = Math.round((1 - p.price / p.oldPrice) * 100);
   return `<article class="card">
@@ -183,214 +181,15 @@ function catalog(params) {
   </div>`;
 }
 
-/* ───────── Карточка товара ───────── */
+/* ───────── Карточка товара (верстка и поведение — pdp.js) ───────── */
 function product(id) {
   const p = byId(id);
   if (!p) return notFound();
-  const color = p.colors[0];
-  const v = variant(p, p.sizes?.[0]?.id);
-  const is3d = !!p.model;
-  const media = is3d
-    ? `<div class="stage">
-        <span class="stage__hint">Модель можно покрутить</span>
-        ${viewer(`id="mv" alt="${esc(p.name)} в 3D" camera-orbit="-30deg 72deg auto" min-camera-orbit="auto auto 1.4m" max-camera-orbit="auto auto 8m" camera-controls touch-action="pan-y" interaction-prompt="auto"
-          ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" data-tint="${COLORS[color].hex}"`, 'poster-teddy')}
-        <div class="stage__zoom"><button type="button" data-zoom="0.8" aria-label="Приблизить">+</button><button type="button" data-zoom="1.25" aria-label="Отдалить">−</button></div>
-        <div class="stage__bar">
-          <button class="btn btn--white" type="button" data-unfold aria-pressed="false">Разложить</button>
-          <button class="btn btn--ink" type="button" data-ar>Поставить в комнате</button>
-        </div>
-      </div>`
-    : `<div class="stage stage--photo"><img id="main-img" src="${img(p.img)}" alt="${esc(p.name)}"></div>`;
-  return `
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Навигация"><a href="#/">Главная</a> / <a href="#/catalog">Каталог</a> / <a href="#/catalog?c=${p.category}">${CATEGORIES.find(c => c.id === p.category).name}</a></nav>
-    <div class="pdp">
-      <div class="pdp__media">
-        ${media}
-        <div class="thumbs"${!is3d && p.gallery.length < 2 ? ' hidden' : ''}>
-          ${is3d ? '<button class="t3d" type="button" data-show="3d" aria-current="true" aria-label="3D-модель">3D</button>' : ''}
-          ${p.gallery.map((g, i) => `<button type="button" data-show="${g}" aria-current="${!is3d && i === 0}" aria-label="Фото ${i + 1}"><img src="${img(g)}" alt="" loading="lazy"></button>`).join('')}
-        </div>
-      </div>
-      <div class="buy">
-        <div class="buy__meta"><span class="stars">${p.rating.toFixed(1)}</span><a href="#reviews" data-scroll="reviews">${reviewsN(p.reviews)}</a><span>коллекция ${p.collection}</span></div>
-        <div class="buy__title"><h1>${esc(p.name)}</h1>
-        <p class="buy__tag">${esc(p.tagline)}</p>
-        <p class="buy__split">В Сплит: 4 платежа по <b data-split>${split(v.price)}</b></p></div>
-        <div class="opt">
-          <span class="opt__label">Цвет: <b data-color-name>${COLORS[color].name}</b>, велюр${is3d ? '' : `. На фото цвет «${COLORS[p.photoColor || color].name}»`}</span>
-          <div class="swatches">${p.colors.map((c, i) => `<button class="swatch" type="button" data-color="${c}" aria-pressed="${i === 0}" aria-label="${COLORS[c].name}"><i style="background:${COLORS[c].hex}"></i></button>`).join('')}</div>
-        </div>
-        ${p.sizes ? `<div class="opt"><span class="opt__label">Размер в сложенном виде, см</span>
-          <div class="seg">${p.sizes.map((s, i) => `<button type="button" data-size="${s.id}" aria-pressed="${i === 0}">${s.label}</button>`).join('')}</div></div>` : ''}
-        <div class="buy__row">
-          ${buyBtn(v)}
-          <button class="icon-sq" type="button" data-fav="${p.id}" aria-pressed="${favs().includes(p.id)}" aria-label="В избранное">${heart}</button>
-        </div>
-        <ul class="perks">
-          <li><b>Доставка бесплатно</b> в пункт выдачи или курьером, срок покажем по адресу</li>
-          ${p.unfold ? `<li><b>Раскладывается без механизмов,</b> ${p.bed ? `спальное место ${p.bed} см` : 'в пару движений'}</li>` : ''}
-          <li><b>Съёмный чехол,</b> можно стирать</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  ${p.id === 'teddy-200' ? teddyStory() : ''}
-
-  <section class="section${p.id === 'teddy-200' ? ' section--flush' : ''}" id="reviews">
-    <div class="wrap">${head(`${p.rating.toFixed(1)} из 5, ${reviewsN(p.reviews)}`)}${reviews(p)}</div>
-  </section>
-  <section class="section"><div class="wrap split-sec">${head('Отвечаем до того, как спросите.', '', 'Коротко о главном')}${faq(FAQ.filter(([q]) => p.unfold || !/расклад/i.test(q)))}</div></section>
-
-  <div class="sticky" inert>
-    <img src="${img(p.img)}" alt="">
-    <div class="sticky__info"><span class="sticky__name">${esc(p.name)}</span>
-      <span class="sticky__color"><i data-sticky-dot style="background:${COLORS[color].hex}"></i><span data-color-name>${COLORS[color].name}</span></span>
-      <span class="sticky__price" data-price>${rub(v.price)}</span></div>
-    ${buyBtn(v)}
-  </div>`;
+  return renderPdp(p, { isFav: favs().includes(p.id) });
 }
-
-function teddyStory() {
-  return `
-  <section class="section">
-    <div class="wrap block">
-      <div class="split2">
-        <div>
-          <h2>Днём диван, <span class="rest">ночью кровать</span></h2>
-          <p class="lead">Механизмов нет: в пару движений диван раскладывается на пол, и получается спальное место 200×200. Нажмите «Разложить» на 3D-модели.</p>
-          <div class="modes">
-            <div class="mode"><span>Диван</span><b>200×100</b><small>высота сиденья 40 см</small></div>
-            <div class="mode"><span>Кровать</span><b>200×200</b><small>высота 20 см</small></div>
-          </div>
-        </div>
-        <div class="photo"><img src="${img('sofa-teddy-sit')}" alt="Диван Тедди в гостиной" loading="lazy"></div>
-      </div>
-
-      <div class="dims">
-        <h2>Габариты, <span class="rest">см</span></h2>
-        <svg viewBox="0 0 920 290" role="img" aria-label="Ширина 200, глубина 100, высота 65, высота сиденья 40 см">
-          <g fill="none" stroke="#161616" stroke-width="3" stroke-linejoin="round">
-            <rect x="60" y="150" width="440" height="70" rx="14"/><rect x="66" y="96" width="428" height="58" rx="18"/><rect x="66" y="56" width="428" height="44" rx="16" opacity=".5"/>
-            <rect x="620" y="150" width="200" height="70" rx="14"/><rect x="684" y="104" width="134" height="50" rx="16"/><rect x="622" y="56" width="62" height="98" rx="18"/>
-          </g>
-          <g stroke="#EC370F" stroke-width="1.5"><path d="M60 250h440M60 244v12M500 244v12"/><path d="M620 250h200M620 244v12M820 244v12"/><path d="M850 56v164M844 56h12M844 220h12"/><path d="M590 96v124M584 96h12M584 220h12"/></g>
-          <text x="280" y="278" text-anchor="middle">200</text><text x="720" y="278" text-anchor="middle">100</text>
-          <text x="866" y="144">65</text><text x="548" y="162" text-anchor="end">40</text>
-          <text x="280" y="38" text-anchor="middle" class="muted">спереди</text><text x="720" y="38" text-anchor="middle" class="muted">сбоку</text>
-        </svg>
-      </div>
-
-      <div>
-        ${head('Мягкий, лёгкий', '', 'и не боится кота')}
-        <div class="fabric">
-          <div class="fabric__item"><img src="${img('sofa-teddy-cat')}" alt="Кот на диване Тедди" loading="lazy"><div><h3>Антивандальная ткань</h3><p>Велюр не боится кота, собаки и детей.</p></div></div>
-          <div class="fabric__item"><img src="${img('sofa-teddy-woman')}" alt="Девушка переставляет подушки" loading="lazy"><div><h3>Чехол снимается</h3><p>Его можно стирать, а подушки переставлять как удобно.</p></div></div>
-          <div class="fabric__item"><img src="${img('sofa-teddy-room')}" alt="Диван Тедди с пледом" loading="lazy"><div><h3>Лёгкий и мягкий</h3><p>Мягкий, без острых углов: легко передвинуть, ребёнку не обо что удариться.</p></div></div>
-        </div>
-      </div>
-
-      <div class="unbox">
-        <h2>Рекомендации <span class="rest rest--on-blue">по приготовлению</span></h2>
-        <ol>
-          <li><b>Откройте коробку</b><span>Там, где будет стоять диван</span></li>
-          <li><b>Снимите плёнку</b><span>Аккуратно, не задевая ткань</span></li>
-          <li><b>Дайте расправиться</b><span>Около суток, и диван готов</span></li>
-          <li><b>Занимайте места</b><span>Попкорн по желанию</span></li>
-        </ol>
-      </div>
-    </div>
-  </section>`;
-}
-
 function bindProduct(id) {
   const p = byId(id); if (!p) return;
-  let color = p.colors[0], size = p.sizes?.[0]?.id, bed = false;
-  const mv = document.getElementById('mv');
-  const setPrice = () => {
-    const v = variant(p, size);
-    app.querySelectorAll('[data-price]').forEach(e => { e.textContent = rub(v.price); e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap'); });
-    app.querySelectorAll('[data-old]').forEach(e => { e.textContent = rub(v.oldPrice); e.setAttribute('aria-label', 'Было ' + rub(v.oldPrice)); });
-    app.querySelector('[data-split]').textContent = split(v.price);
-  };
-  app.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => {
-    color = b.dataset.color;
-    app.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === b));
-    app.querySelectorAll('[data-color-name]').forEach(e => e.textContent = COLORS[color].name);
-    app.querySelector('[data-sticky-dot]').style.background = COLORS[color].hex;
-    if (mv) { mv.dataset.tint = COLORS[color].hex; paint(mv); showMedia('3d'); }
-  }));
-  app.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
-    size = b.dataset.size;
-    app.querySelectorAll('[data-size]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    setPrice();
-  }));
-  app.querySelectorAll('[data-add]').forEach(b => {
-    b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.setProperty('--x', e.clientX - r.left + 'px'); b.style.setProperty('--y', e.clientY - r.top + 'px'); });
-    b.addEventListener('click', () => {
-      addToCart(p.id, color, size);
-      const [l1, l2] = b.querySelectorAll('.buybtn__label > span');
-      const set = on => { b.classList.toggle('is-added', on); l1.setAttribute('aria-hidden', on); l2.setAttribute('aria-hidden', !on); };
-      set(true); clearTimeout(b.t); b.t = setTimeout(() => set(false), 2200);
-      openDrawer(b);
-    });
-  });
-  const unfold = app.querySelector('[data-unfold]');
-  unfold?.addEventListener('click', () => {
-    bed = !bed;
-    mv.classList.remove('is-loaded');
-    mv.removeAttribute('poster');
-    mv.src = `assets/models/teddy-${bed ? 'bed' : 'sofa'}.glb`;
-    unfold.textContent = bed ? 'Сложить' : 'Разложить';
-    unfold.setAttribute('aria-pressed', bed);
-    showMedia('3d');
-  });
-  app.querySelector('[data-ar]')?.addEventListener('click', () => {
-    showMedia('3d');
-    // На компьютере камеры для примерки нет, даже если браузер говорит, что AR доступен: даём QR на телефон.
-    const phone = matchMedia('(pointer: coarse)').matches;
-    if (phone && mv.canActivateAR) mv.activateAR();
-    else if (phone) toast('Примерка через камеру работает в Chrome на Android и Safari на iPhone');
-    else showQR();
-  });
-  mv?.addEventListener('ar-status', e => { if (e.detail.status === 'failed') showQR(); });
-  app.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showMedia(b.dataset.show)));
-  // Приближение кнопками: колесо мыши оставляем странице.
-  app.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
-    const o = mv.getCameraOrbit();
-    const r = Math.min(Math.max(o.radius * Number(b.dataset.zoom), 1.2), 8);
-    mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${r}m`;
-  }));
-  // 3D не загрузилось: показываем фото, чтобы карточка не висела на «Загружаем».
-  mv?.addEventListener('error', () => {
-    mv.classList.add('is-failed');
-    app.querySelector('.t3d')?.remove();
-    showMedia(p.gallery[0]);
-    toast('3D не загрузилось, показываем фото');
-  });
-  function showMedia(what) {
-    app.querySelectorAll('[data-show]').forEach(x => x.setAttribute('aria-current', x.dataset.show === what));
-    const stage = app.querySelector('.stage');
-    if (!mv) { stage.querySelector('img').src = img(what); return; }
-    let pic = stage.querySelector('.stage__pic');
-    if (what === '3d') { pic?.remove(); return; }
-    if (!pic) { pic = document.createElement('img'); pic.className = 'stage__pic'; stage.append(pic); }
-    pic.src = img(what); pic.alt = p.name;
-  }
-  // Островок покупки: всплывает, когда основная кнопка ушла вверх, и прячется у подвала.
-  const sticky = app.querySelector('.sticky');
-  const main = app.querySelector('.buy__row');
-  const foot = document.querySelector('.foot');
-  const onScroll = () => {
-    const on = main.getBoundingClientRect().bottom < 0 && foot.getBoundingClientRect().top > innerHeight - 80;
-    sticky.classList.toggle('is-on', on); sticky.inert = !on;
-    document.body.classList.toggle('has-sticky', on);
-  };
-  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
-  cleanup.push(() => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); document.body.classList.remove('has-sticky'); });
-  if (new URLSearchParams(location.hash.split('?')[1]).get('ar') === '1') toast('Нажмите «Поставить в комнате», чтобы открыть камеру');
+  bindPdp(p, { addToCart, toggleFav, openDrawer, toast, showQR, qrTarget, cleanup: f => cleanup.push(f) });
 }
 
 // Красим ткань модели после загрузки и после смены модели.
@@ -406,12 +205,15 @@ function paint(mv) {
 // Телефон не откроет localhost или адрес домашней сети, а камера для примерки работает только по https.
 // Поэтому с такого адреса QR ведёт на опубликованное демо из <meta name="public-url">, если оно задано.
 const isLocal = h => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)|\.local$|\.test$/.test(h);
-function showQR() {
-  const dlg = document.querySelector('.qr');
+function qrTarget() {
   const publicUrl = document.querySelector('meta[name="public-url"]')?.content.trim();
   const local = location.protocol === 'file:' || isLocal(location.hostname);
   const base = local && publicUrl ? publicUrl : location.href.split('#')[0];
-  const url = base + '#/product/teddy-200?ar=1';
+  return { publicUrl, local, base, url: base + '#/product/teddy-200?ar=1' };
+}
+function showQR() {
+  const dlg = document.querySelector('.qr');
+  const { publicUrl, local, base, url } = qrTarget();
   const box = dlg.querySelector('.qr__code');
   const note = dlg.querySelector('.qr__note');
   if (local && !publicUrl) {
@@ -444,7 +246,7 @@ function drawerHtml() {
   drawer.querySelector('.drawer__list').innerHTML = lines.map(l => {
     const p = byId(l.id), v = variant(p, l.size);
     return `<div class="drawer__item"><img src="${img(p.img)}" alt="">
-      <div><p>${esc(p.name)}</p><small><i class="dot dot--s" style="background:${COLORS[l.color]?.hex || '#ccc'}"></i>${COLORS[l.color]?.name || ''}${v.label ? ', ' + v.label + ' см' : ''}</small>
+      <div><p>${esc(p.name)}</p><small><i class="dot dot--s" style="background:${colorOf(p, l.color)?.hex || '#ccc'}"></i>${colorOf(p, l.color)?.name || ''}${sizeText(v) ? ', ' + sizeText(v) : ''}</small>
         <div class="qty"><button type="button" data-dq="${l.key}" data-d="-1" aria-label="Меньше"${l.qty === 1 ? ' disabled' : ''}>−</button><span>${l.qty}</span><button type="button" data-dq="${l.key}" data-d="1" aria-label="Больше">+</button></div></div>
       <div class="drawer__price"><span>${rub(v.price * l.qty)}</span>${v.oldPrice > v.price ? `<s>${rub(v.oldPrice * l.qty)}</s>` : ''}</div></div>`;
   }).join('');
@@ -535,7 +337,7 @@ function cartPage() {
         ${lines.map(l => { const p = byId(l.id); return `<div class="line">
           <img src="${img(p.img)}" alt="">
           <div><a class="line__name" href="#/product/${p.id}">${esc(p.name)}</a>
-            <small><i class="dot dot--s" style="background:${COLORS[l.color]?.hex || '#ccc'}"></i>${COLORS[l.color]?.name || ''}${variant(p, l.size).label ? ', ' + variant(p, l.size).label + ' см' : ''}</small>
+            <small><i class="dot dot--s" style="background:${colorOf(p, l.color)?.hex || '#ccc'}"></i>${colorOf(p, l.color)?.name || ''}${sizeText(variant(p, l.size)) ? ', ' + sizeText(variant(p, l.size)) : ''}</small>
             <div class="qty"><button type="button" data-q="${l.key}" data-d="-1" aria-label="Меньше"${l.qty === 1 ? ' disabled' : ''}>−</button><span>${l.qty}</span><button type="button" data-q="${l.key}" data-d="1" aria-label="Больше">+</button></div>
             <button class="line__rm" type="button" data-rm="${l.key}">Удалить</button></div>
           <b>${rub(variant(p, l.size).price * l.qty)}</b></div>`; }).join('')}
@@ -681,6 +483,7 @@ function render({ keepScroll = false } = {}) {
     e.preventDefault(); const q = e.target.q.value.trim();
     q ? params.set('q', q) : params.delete('q'); params.delete('col'); location.hash = '#/catalog?' + params;
   });
+  document.body.classList.toggle('is-pdp', page === 'product' && !!byId(arg));
   if (page === 'product') bindProduct(arg);
   if (page === 'cart') bindCart();
   document.body.classList.toggle('has-cartbar', page === 'cart' && cart().length > 0);
