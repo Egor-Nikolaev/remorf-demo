@@ -607,6 +607,16 @@ body.is-pdp .top { position: relative; }
 body.is-pdp .foot { margin-top: clamp(128px, 15vw, 264px); }
 body.is-pdp.pdp-hero-in .ai-fab { opacity: 0; pointer-events: none; }
 
+/* Показ одной карточки: подвал из эталона, ИИ-оператор скрыт */
+body.is-solo .ai-fab { display: none; }
+body.is-solo .foot__in { grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
+body.is-solo .foot__brand { grid-column: auto; gap: 16px; }
+.foot__hours { margin: 0; font-size: 14px; color: #6b6b6b; }
+@media (max-width: 760px) {
+  body.is-solo .foot__in { grid-template-columns: 1fr 1fr; }
+  body.is-solo .foot__brand { grid-column: 1 / -1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pp-roll-in, .pp-roll-out, .pp-fav-btn__in, .pp-buy__check path { animation: none; }
   .pp-buy__check path { stroke-dashoffset: 0; }

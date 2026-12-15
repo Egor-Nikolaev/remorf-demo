@@ -1,7 +1,9 @@
-import { PRODUCTS, CATEGORIES, COLORS, REVIEWS, FAQ, rub, byId, colorOf } from './data.js';
+import { PRODUCTS, CATEGORIES, COLORS, REVIEWS, FAQ, rub, byId, colorOf, TEDDY } from './data.js';
 import { renderPdp, bindPdp } from './pdp.js';
 
 const app = document.getElementById('app');
+// Показ одной карточки (<meta name="solo">): id товара или пусто, если показываем весь сайт
+const SOLO = byId(document.querySelector('meta[name="solo"]')?.content.trim())?.id || '';
 const img = name => `assets/img/${name}.jpg`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const split = n => rub(Math.ceil(n / 4));
@@ -13,7 +15,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('remorf:' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('remorf:' + k, JSON.stringify(v)); counters(); },
 };
-const cart = () => store.get('cart', []);
+const cart = () => store.get('cart', []).filter(l => !SOLO || l.id === SOLO);
 const favs = () => store.get('fav', []);
 function counters() {
   const n = cart().reduce((s, l) => s + l.qty, 0);
@@ -245,7 +247,7 @@ function drawerHtml() {
   drawer.querySelector('.drawer__count').textContent = n ? plural(n, 'товар', 'товара', 'товаров') : 'Пусто';
   drawer.querySelector('.drawer__list').innerHTML = lines.map(l => {
     const p = byId(l.id), v = variant(p, l.size);
-    return `<div class="drawer__item"><img src="${img(p.img)}" alt="">
+    return `<div class="drawer__item"><img src="${p.id === 'teddy-200' ? TEDDY.photos[0].src : img(p.img)}" alt="">
       <div><p>${esc(p.name)}</p><small><i class="dot dot--s" style="background:${colorOf(p, l.color)?.hex || '#ccc'}"></i>${colorOf(p, l.color)?.name || ''}${sizeText(v) ? ', ' + sizeText(v) : ''}</small>
         <div class="qty"><button type="button" data-dq="${l.key}" data-d="-1" aria-label="Меньше"${l.qty === 1 ? ' disabled' : ''}>−</button><span>${l.qty}</span><button type="button" data-dq="${l.key}" data-d="1" aria-label="Больше">+</button></div></div>
       <div class="drawer__price"><span>${rub(v.price * l.qty)}</span>${v.oldPrice > v.price ? `<s>${rub(v.oldPrice * l.qty)}</s>` : ''}</div></div>`;
@@ -253,6 +255,7 @@ function drawerHtml() {
   drawer.querySelector('.drawer__foot').innerHTML = n ? `<ul class="drawer__facts">
       <li>В Сплит: <b>4 платежа по ${split(total)}</b></li><li>Доставка <b>бесплатно</b>, в пункт выдачи или курьером</li></ul>
     <a class="buybtn" href="#/cart" data-close><span>Оформить заказ</span><span class="buybtn__prices"><b>${rub(total)}</b></span></a>`
+    : SOLO ? '<button class="btn btn--ink btn--wide" type="button" data-close>Вернуться к дивану</button>'
     : '<a class="btn btn--ink btn--wide" href="#/catalog" data-close>В каталог</a>';
 }
 function openDrawer(from) {
@@ -463,6 +466,29 @@ function favPage() {
 }
 const notFound = () => `<div class="wrap"><div class="empty empty--page"><h1 class="big404">404</h1><p>Такой страницы нет. Зато есть диваны.</p><a class="btn btn--red" href="#/catalog">В каталог</a></div></div>`;
 
+/* ───────── Показ одной карточки: шапка и подвал из эталона дизайнера, ссылки никуда не ведут ───────── */
+function soloSetup() {
+  document.body.classList.add('is-solo');
+  document.querySelector('.nav').innerHTML = document.querySelector('.nav__cat').outerHTML + '<a href="#">Доставка и оплата</a><a href="#">О бренде</a>';
+  document.querySelector('.top__tools [href="#/account"]').remove();
+  const cols = [
+    ['Покупателям', ['Оплата', 'Доставка', 'Правила возврата', 'Вопросы и ответы']],
+    ['Реморф', ['О бренде', 'Блог', 'Контакты', 'Реквизиты']],
+    ['Документы', ['Оферта', 'Политика конфиденциальности', 'Согласие на обработку персональных данных']],
+  ];
+  document.querySelectorAll('.foot__col').forEach(n => n.remove());
+  document.querySelector('.foot .credits').outerHTML = '<p class="foot__hours">Пн–Вс, 10:00–19:00</p>';
+  document.querySelector('.foot__in').insertAdjacentHTML('beforeend', cols.map(([t, l]) =>
+    `<nav class="foot__col" aria-label="${t}"><b>${t}</b>${l.map(x => `<a href="#">${x}</a>`).join('')}</nav>`).join(''));
+  document.querySelector('.foot__note').textContent = '© Реморф, 2026';
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.scroll) return;
+    e.preventDefault();
+    if (a.getAttribute('href') === '#/cart' && a.closest('.top')) openDrawer(a);
+    if (a.matches('.logo')) window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
 /* ───────── Роутер ───────── */
 let cleanup = [];
 function render({ keepScroll = false } = {}) {
@@ -472,7 +498,7 @@ function render({ keepScroll = false } = {}) {
   const [pathAndAnchor, query = ''] = raw.split('?');
   const [path, anchor] = pathAndAnchor.split('#');
   const params = new URLSearchParams(query);
-  const [, page = '', arg] = path.split('/');
+  const [, page = '', arg] = SOLO ? ['', 'product', SOLO] : path.split('/');
   const views = { '': home, catalog: () => catalog(params), product: () => product(arg), cart: cartPage, done: () => done(arg), account, fav: favPage };
   app.innerHTML = (views[page] || notFound)();
   document.querySelectorAll('.nav a').forEach(a => a.getAttribute('href') === '#/' + page
@@ -532,6 +558,7 @@ function ask(q) {
   busy = busy.then(() => new Promise(r => setTimeout(() => { say(hit ? hit[1](p) : 'Передам вопрос менеджеру, он ответит здесь же. А пока могу рассказать про доставку, ткань, уход или раскладку.'); r(); }, 450)));
 }
 fab.addEventListener('click', () => {
+  if (SOLO) return; // на показе карточки оператора нет
   ai.hidden = false; fab.hidden = true;
   if (!log.children.length) say('Привет! Я ИИ-оператор Реморфа. Спросите про доставку, ткань, уход или раскладку. В демо ответы готовые, в бою они придут из базы знаний Реморфа.');
   ai.querySelector('input').focus();
@@ -544,5 +571,6 @@ ai.querySelector('.ai__chips').innerHTML = ['Сколько стоит дост�
 ai.querySelector('.ai__chips').addEventListener('click', e => { if (e.target.matches('button')) ask(e.target.textContent); });
 ai.querySelector('.ai__form').addEventListener('submit', e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) { ask(q); e.target.reset(); } });
 
+if (SOLO) soloSetup();
 counters();
 render();
