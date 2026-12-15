@@ -669,7 +669,7 @@ export function bindPdp(p, api) {
     const arDesk = stageEl.querySelector('[data-ar-desk]');
     const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (desktop) arDesk.hidden = false;
-    let mv = null, loaded = false, shown = color().hex, frameOn = st.variant === 'frame';
+    let mv = null, arEntry = null, loaded = false, shown = color().hex, frameOn = st.variant === 'frame';
     const mvAnims = [];
     const fabricMat = () => mv?.model?.materials.find(x => x.name === 'fabric');
     const frameMat = () => mv?.model?.materials.find(x => x.name === 'frame');
@@ -701,7 +701,8 @@ export function bindPdp(p, api) {
         fabricMat()?.pbrMetallicRoughness.setBaseColorFactor(color().hex); shown = color().hex;
         setFrame(st.variant === 'frame', true); frameOn = st.variant === 'frame';
         loaded = true; mv.classList.add('is-loaded');
-        if (!desktop) arDesk.hidden = !!mv.canActivateAR;
+        if (!desktop) arDesk.hidden = !!mv.canActivateAR || !!arEntry;
+        arEntry?.();
         if (reduced()) return;
         mv.scale = '0.86 0.25 0.86';
         observe(mv, ([e], io) => { if (e.isIntersecting) { io.disconnect(); inflate(0.25); } }, { threshold: 0.4 });
@@ -746,10 +747,24 @@ export function bindPdp(p, api) {
     on(stageEl.querySelector('[data-qr-close]'), 'click', () => setQr(false));
     on(document, 'keydown', e => { if (e.key === 'Escape') setQr(false); });
 
-    // Пришли по QR с компьютера: сразу к блоку 3D
+    // Пришли по QR с компьютера: диван на весь экран и одна большая кнопка.
+    // Камеру без нажатия браузер не откроет, поэтому остальная страница спрятана, чтобы кнопку не искать.
     if (new URLSearchParams(location.hash.split('?')[1]).get('ar') === '1') {
-      requestAnimationFrame(() => stageEl.scrollIntoView());
-      api.toast('Нажмите «Примерить у себя в комнате», чтобы открыть камеру');
+      if (desktop) requestAnimationFrame(() => stageEl.scrollIntoView());
+      else {
+        const top = document.createElement('div'), title = document.createElement('p'), close = document.createElement('button');
+        const hint = document.createElement('p');
+        top.className = 'pp-ar-top'; title.className = 'pp-h-m'; title.textContent = `Диван у${NB}вас в${NB}комнате`;
+        close.type = 'button'; close.className = 'pp-pill pp-pill--ghost pp-t-ui'; close.textContent = 'К карточке';
+        hint.className = 'pp-ar-hint'; hint.textContent = 'Загружаем диван…';
+        top.append(title, close); stageEl.prepend(top); stageEl.append(hint);
+        const leave = () => { document.body.classList.remove('is-ar-entry'); top.remove(); hint.remove(); };
+        document.body.classList.add('is-ar-entry');
+        on(close, 'click', () => { leave(); window.scrollTo({ top: 0, behavior: 'instant' }); });
+        arEntry = () => { hint.textContent = mv.canActivateAR ? 'Нажмите кнопку и наведите камеру на пол'
+          : 'В этом браузере примерка не работает. Откройте ссылку в Safari на iPhone или в Chrome на Android.'; };
+        off.push(leave);
+      }
     }
   }
 }

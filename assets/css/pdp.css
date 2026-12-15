@@ -342,6 +342,22 @@ html[data-input="pointer"] :focus-visible { outline: none !important; }
 .pp-qr p { margin: 0; color: var(--color-muted); }
 .pp-qr__close { position: absolute; top: 6px; right: 6px; }
 
+/* Вход по QR: блок 3D на весь экран телефона, под диваном одна кнопка примерки */
+body.is-ar-entry { overflow: hidden; }
+body.is-ar-entry .top, body.is-ar-entry .foot, body.is-ar-entry .toast { display: none; }
+body.is-ar-entry .pp > :not(.pp-stage) { visibility: hidden; }
+body.is-ar-entry .pp-stage {
+  position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0;
+  padding: 16px 0 calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
+}
+body.is-ar-entry :is(.pp-stage__head, .pp-stage .pp-seg, .pp-stage__ar) { display: none; }
+body.is-ar-entry .pp-stage__view { order: 1; flex: 1 1 0; height: auto; min-height: 0; margin: 0; }
+body.is-ar-entry .pp-ar-button { bottom: 0; width: calc(100% - 2 * var(--pad)); height: 64px; background: #fff; color: var(--color-dark); font-size: 18px; }
+.pp-ar-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--pad); }
+.pp-ar-top p { margin: 0; }
+.pp-ar-top .pp-pill { flex: none; }
+.pp-ar-hint { order: 3; margin: 16px 0 0; padding: 0 var(--pad); text-align: center; }
+
 /* Как приезжает */
 .pp-arrives { margin-top: var(--gap-section); }
 /* Правка 36: блок высотой в окно, содержимое по центру — снизу не подглядывает следующий заголовок.
@@ -607,6 +623,9 @@ body.is-pdp.pdp-hero-in .ai-fab { opacity: 0; pointer-events: none; }
 
 /* Показ одной карточки: подвал из эталона, ИИ-оператор скрыт */
 body.is-solo .ai-fab { display: none; }
+/* Шапка и подвал на показе стоят по той же сетке, что и карточка: без ограничения ширины */
+body.is-solo { --wrap: none; }
+body.is-solo .nav { font-size: 16px; font-weight: 500; line-height: 1.1; }
 body.is-solo .foot__in { grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
 body.is-solo .foot__brand { grid-column: auto; gap: 16px; }
 .foot__hours { margin: 0; font-size: 14px; color: #6b6b6b; }
