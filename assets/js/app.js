@@ -1,5 +1,5 @@
 import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js';
-import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes } from './pdp.js';
+import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js';
 
 const app = document.getElementById('app');
 // Показ одной карточки (<meta name="solo">): id товара или пусто, если показываем весь сайт
@@ -14,8 +14,9 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('remorf:' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('remorf:' + k, JSON.stringify(v)); counters(); },
 };
-const cart = () => store.get('cart', []).filter(l => !SOLO || l.id === SOLO);
-const favs = () => store.get('fav', []);
+const list = k => { const v = store.get(k, []); return Array.isArray(v) ? v.filter(Boolean) : []; }; // в браузере может лежать что угодно
+const cart = () => list('cart').filter(l => byId(l.id) && l.key && l.qty > 0 && (!SOLO || l.id === SOLO));
+const favs = () => list('fav');
 function counters() {
   const n = cart().reduce((s, l) => s + l.qty, 0);
   const b = document.querySelector('[data-count="cart"]');
@@ -255,7 +256,9 @@ function drawerHtml() {
       <div class="drawer__price"><span>${rub(v.price * l.qty)}</span>${v.oldPrice > v.price ? `<s>${rub(v.oldPrice * l.qty)}</s>` : ''}</div></div>`;
   }).join('');
   drawer.querySelector('.drawer__foot').innerHTML = n ? `<ul class="drawer__facts">
-      <li>В Сплит: <b>4 платежа по ${split(total)}</b></li><li>Доставка <b>бесплатно</b>, в пункт выдачи или курьером</li></ul>
+      <li><img src="assets/img/brands/split.svg" alt="Сплит" height="14">4 платежа по ${split(total)}</li>
+      <li>${plusBadge(Math.floor(total * TEDDY.plusRate))}баллов Плюса</li>
+      <li>${icon('truck', 18)}Доставка бесплатная</li></ul>
     <a class="buybtn" href="#/cart" data-close><span>Оформить заказ</span><span class="buybtn__prices"><b>${rub(total)}</b></span></a>`
     : SOLO ? '<button class="btn btn--ink btn--wide" type="button" data-close>Вернуться к дивану</button>'
     : '<a class="btn btn--ink btn--wide" href="#/catalog" data-close>В каталог</a>';
@@ -295,9 +298,10 @@ drawer.addEventListener('click', e => {
 drawer.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.stopPropagation(); closeDrawer(); }
   if (e.key !== 'Tab') return;
-  const f = [...drawer.querySelectorAll('button:not(:disabled), a[href]')];
-  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
-  else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+  // Ведём фокус сами: Safari по умолчанию пропускает ссылки, и фокус уходил бы на страницу
+  e.preventDefault();
+  const f = [...drawer.querySelectorAll('button:not(:disabled), a[href]')], at = f.indexOf(document.activeElement);
+  f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
 });
 
 /* Полосы: раскрываются веером при появлении и раздуваются под курсором или пальцем */
@@ -360,7 +364,7 @@ function cartPage() {
       <form class="checkout" novalidate>
         <section class="step"><h2 class="pp-h-m">Получатель</h2>
           <div class="yaid">
-            <button class="btn btn--ink" type="button" data-yaid><span class="yaid__logo" aria-hidden="true">Я</span>Войти с Яндекс ID</button>
+            <button class="btn btn--ink" type="button" data-yaid><img class="yaid__logo" src="assets/img/brands/yandex-id.svg" alt="" width="24" height="24">Войти с Яндекс ID</button>
             <p>${bind('Имя, телефон, карта и ближайший пункт выдачи подставятся сами')}</p>
           </div>
           <div class="checkout__row">
@@ -370,6 +374,7 @@ function cartPage() {
         <fieldset class="step choice"><legend class="pp-h-m">Доставка</legend>
           ${radio('ship', 'pvz', 'Пункт выдачи', '<span data-pvz>Выберите пункт рядом с домом, срок покажем по адресу</span>', true, '<em>Бесплатно</em>')}
           ${radio('ship', 'door', 'Курьер до двери', 'Привезём по вашему адресу', false, '<em>Бесплатно</em>')}
+          <label class="field" data-addr hidden><span>Адрес</span><input name="addr" placeholder="Город, улица, дом, квартира" autocomplete="street-address" aria-describedby="err-addr"><p class="err" id="err-addr"></p></label>
         </fieldset>
         <fieldset class="step choice"><legend class="pp-h-m">Оплата</legend>
           ${radio('pay', 'yapay', 'Яндекс Пэй', '<span data-card>Сохранённой картой, без ввода номера</span>', true, logo('yandex-pay', 24))}
@@ -391,12 +396,13 @@ function cartPage() {
   <div class="cart-bar"><div><small>Итого</small><b>${rub(total)}</b></div><button class="btn btn--red" type="button" data-order>Оформить</button></div></div>`;
 }
 // Состояние формы переживает перерисовку корзины (кнопки +, − и «Удалить»).
-const checkout = { yaid: false, phone: '', name: '', ship: 'pvz', pay: 'yapay' };
+const checkout = { yaid: false, phone: '', name: '', addr: '', ship: 'pvz', pay: 'yapay' };
 function signInYandex() {
   const f = app.querySelector('.checkout');
   if (!checkout.phone) checkout.phone = '+7 900 123-45-67';
   if (!checkout.name) checkout.name = 'Анна';
-  f.phone.value = checkout.phone; f.name.value = checkout.name;
+  if (!checkout.addr) checkout.addr = 'Москва, ул. Садовая, 20, кв. 5';
+  f.phone.value = checkout.phone; f.name.value = checkout.name; f.addr.value = checkout.addr;
   app.querySelector('[data-pvz]').textContent = 'Ближайший: ул. Садовая, 12, 400 м от дома';
   app.querySelector('[data-card]').textContent = 'Карта •• 4242 из Яндекс ID';
   app.querySelector('.yaid').innerHTML = '<p class="yaid__ok">Вы вошли как Анна. Данные выдуманы для демо</p>';
@@ -405,15 +411,19 @@ function signInYandex() {
 function bindCart() {
   const f = app.querySelector('.checkout');
   if (f) {
-    f.phone.value = checkout.phone; f.name.value = checkout.name;
+    f.phone.value = checkout.phone; f.name.value = checkout.name; f.addr.value = checkout.addr;
     f.querySelector(`[name=ship][value=${checkout.ship}]`).checked = true;
     f.querySelector(`[name=pay][value=${checkout.pay}]`).checked = true;
+    const syncAddr = () => { f.querySelector('[data-addr]').hidden = f.ship.value !== 'door'; };
+    syncAddr();
     if (checkout.yaid) signInYandex();
     f.addEventListener('input', e => {
       if (e.target.name in checkout) checkout[e.target.name] = e.target.value;
       if (e.target.matches('[aria-invalid="true"]')) { e.target.setAttribute('aria-invalid', false); e.target.parentElement.querySelector('.err').textContent = ''; }
     });
-    f.addEventListener('change', e => { if (e.target.name in checkout) checkout[e.target.name] = e.target.value; });
+    f.addEventListener('change', e => { if (e.target.name in checkout) checkout[e.target.name] = e.target.value; syncAddr(); });
+    // Кнопка на экране одна: нижняя панель прячется, когда видна кнопка в итоге
+    new IntersectionObserver(([e]) => document.body.classList.toggle('sum-in', e.isIntersecting)).observe(app.querySelector('.panel [data-order]'));
   }
   app.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => {
     const c = cart(); const l = c.find(x => x.key === b.dataset.q);
@@ -427,22 +437,24 @@ function bindCart() {
     checkout.yaid = true; signInYandex(); toast('Данные подставлены из Яндекс ID');
   });
   app.querySelectorAll('[data-order]').forEach(btn => btn.addEventListener('click', () => {
-    const phone = f.phone.value.replace(/\D/g, ''), name = f.name.value.trim();
-    const checks = [[f.phone, phone.length < 10 || phone.length > 11 ? 'Нужен телефон, чтобы прислать трек' : ''], [f.name, name ? '' : 'Как к вам обращаться?']];
+    const lines = cart();
+    if (!lines.length) return; // второй клик подряд: заказ уже оформлен
+    const phone = f.phone.value.replace(/\D/g, ''), door = f.ship.value === 'door';
+    const checks = [[f.phone, /^([78]\d{10}|9\d{9})$/.test(phone) ? '' : phone ? 'Проверьте номер: в нём 11 цифр' : 'Нужен телефон, чтобы прислать трек'],
+      [f.name, f.name.value.trim() ? '' : 'Как к вам обращаться?'], [f.addr, door && !f.addr.value.trim() ? 'Куда привезти диван?' : '']];
     checks.forEach(([el, msg]) => { el.setAttribute('aria-invalid', !!msg); el.parentElement.querySelector('.err').textContent = msg; });
     const bad = checks.find(([, m]) => m);
-    if (bad) { bad[0].focus(); return; }
-    const lines = cart();
-    const order = { n: 10000 + Math.floor(Math.random() * 89999), at: new Date().toISOString(), lines, ship: f.ship.value, pay: f.pay.value,
+    if (bad) { bad[0].focus({ preventScroll: true }); bad[0].scrollIntoView({ block: 'center' }); return; } // не под шапку
+    const order = { n: 10000 + Math.floor(Math.random() * 89999), at: new Date().toISOString(), lines, ship: f.ship.value, pay: f.pay.value, addr: door ? f.addr.value.trim() : '',
       total: lines.reduce((s, l) => s + variant(byId(l.id), l.size).price * l.qty, 0) };
-    store.set('orders', [order, ...store.get('orders', [])]);
+    store.set('orders', [order, ...list('orders')]);
     store.set('cart', []);
     location.hash = '#/done/' + order.n;
   }));
 }
 
 const SHIP_NAME = { pvz: 'Пункт выдачи', door: 'Курьер до двери' }, PAY_NAME = { yapay: 'Яндекс Пэй', split: 'Сплит' };
-const orders = () => store.get('orders', []).map(o => ({ ...o, lines: o.lines.filter(l => byId(l.id)) }));
+const orders = () => list('orders').filter(o => Array.isArray(o.lines)).map(o => ({ ...o, lines: o.lines.filter(l => byId(l.id)) }));
 const orderLines = o => `<ul class="order__lines">${o.lines.map(l => { const p = byId(l.id); return `<li><img src="${linePhoto(p, l)}" alt=""><div><a class="pp-h-s" href="#/product/${p.id}">${esc(p.name)}</a><p class="line__opt">${lineText(p, l)}${l.qty > 1 ? `, ${l.qty} шт.` : ''}</p></div><b>${rub(lineSum(l))}</b></li>`; }).join('')}</ul>`;
 function done(n) {
   const o = orders().find(v => String(v.n) === n);
@@ -453,7 +465,7 @@ function done(n) {
     <div class="plain__act">${SOLO ? catalogBtn : '<a class="btn btn--red" href="#/account">Мои заказы</a><a class="btn btn--ghost" href="#/catalog">В каталог</a>'}</div></div>
     ${stripesBox}</section>
   <section class="pp-wrap done__body">
-    ${rowsSec([['Что дальше', [['Доставка', SHIP_NAME[o.ship]], ['Оплата', PAY_NAME[o.pay]], ['Итого', rub(o.total)]]]])}
+    ${rowsSec([['Ваш заказ', [['Доставка', SHIP_NAME[o.ship]], ...(o.addr ? [['Адрес', esc(o.addr)]] : []), ['Оплата', PAY_NAME[o.pay]], ['Итого', rub(o.total)]]]])}
     ${orderLines(o)}
   </section></div>`;
 }
@@ -523,7 +535,7 @@ function render({ keepScroll = false } = {}) {
   if (page === 'cart') bindCart();
   document.body.classList.toggle('has-cartbar', page === 'cart' && cart().length > 0);
   if (page === 'account') app.querySelectorAll('[data-repeat]').forEach(b => b.addEventListener('click', () => {
-    const o = store.get('orders', []).find(x => String(x.n) === b.dataset.repeat);
+    const o = orders().find(x => String(x.n) === b.dataset.repeat);
     o.lines.forEach(l => { for (let i = 0; i < l.qty; i++) addToCart(l.id, l.color, l.size); }); location.hash = '#/cart';
   }));
   const TITLES = { catalog: 'Каталог', cart: 'Корзина', done: 'Заказ', account: 'Мои заказы', fav: 'Избранное', faq: 'Вопросы и ответы' };

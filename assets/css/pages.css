@@ -121,7 +121,7 @@ body.has-stripes .foot > .stripes { display: none; }
 .yaid { display: flex; align-items: center; gap: 12px 20px; }
 .yaid p { margin: 0; font-size: 14px; color: var(--muted); max-width: 34ch; }
 .yaid .btn { flex: none; }
-.yaid__logo { width: 24px; height: 24px; border-radius: 50%; background: #FC3F1D; color: #fff; display: grid; place-items: center; font: 500 14px/1 var(--font); }
+.yaid__logo { display: block; width: 24px; height: 24px; }
 .yaid .yaid__ok { color: var(--ink); font-size: inherit; max-width: none; }
 .field { display: grid; gap: 8px; align-content: start; }
 .field span { font-size: 14px; color: var(--muted); }
@@ -129,11 +129,13 @@ body.has-stripes .foot > .stripes { display: none; }
 .field input[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--red); background: #fff; }
 .err { color: var(--red-ink); font-size: 14px; margin: 0; }
 .err:empty { display: none; }
-.choice label { display: flex; gap: 16px; align-items: center; min-height: 76px; padding: 14px 20px; border-radius: var(--r-s); background: var(--surface); cursor: pointer; transition: background-color .2s ease; }
-.choice label:hover { background: var(--surface-2); }
+.choice .field { margin-top: 8px; }
+.choice .field[hidden] { display: none; }
+.choice label:not(.field) { display: flex; gap: 16px; align-items: center; min-height: 76px; padding: 14px 20px; border-radius: var(--r-s); background: var(--surface); cursor: pointer; transition: background-color .2s ease; }
+.choice label:not(.field):hover { background: var(--surface-2); }
 .choice label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
-.choice input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px #B5B5B2; transition: box-shadow .25s var(--spring); outline: none; cursor: inherit; }
-.choice input:checked { box-shadow: inset 0 0 0 7.5px var(--accent); }
+.choice input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px #B5B5B2; transition: box-shadow .25s var(--spring); outline: none; cursor: inherit; }
+.choice input[type="radio"]:checked { box-shadow: inset 0 0 0 7.5px var(--accent); }
 .choice__text { line-height: 1.3; }
 .choice small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
 .choice em { margin-left: auto; font-style: normal; font-size: 14px; color: var(--muted); white-space: nowrap; }
@@ -184,9 +186,10 @@ body.has-stripes .foot > .stripes { display: none; }
   .cart-bar b { font-weight: 500; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .cart-bar .btn { margin-left: auto; height: 56px; }
   body.has-cartbar .ai-fab { display: none; }
-  body.has-cartbar.at-foot .cart-bar { translate: 0 140%; }
+  body.has-cartbar.at-foot .cart-bar, body.has-cartbar.sum-in .cart-bar { translate: 0 140%; }
   .cart-bar { transition: translate .45s var(--spring); }
 }
+@media (min-width: 761px) and (max-width: 1100px) { .cart-bar { left: 50%; right: auto; width: 430px; margin-left: -215px; } } /* островок, как на карточке */
 @media (max-width: 760px) {
   .h-hero, .plain { min-height: calc(100svh - 64px); }
   .h-hero__stage { min-height: 300px; }
@@ -219,7 +222,7 @@ body.has-stripes .foot > .stripes { display: none; }
   .yaid { flex-direction: column; align-items: stretch; }
   .yaid p { max-width: none; }
   .panel { padding: 24px 20px; margin: 24px calc(8px - var(--pad)) 0; }
-  .choice label { padding: 14px 16px; gap: 14px; }
+  .choice label:not(.field) { padding: 14px 16px; gap: 14px; }
   .order__lines li { grid-template-columns: 80px minmax(0, 1fr); gap: 4px 16px; }
   .order__lines img { width: 80px; height: 80px; grid-row: 1 / span 2; }
   .order__lines li > div { align-self: end; }

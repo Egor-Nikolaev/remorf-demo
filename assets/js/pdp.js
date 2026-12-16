@@ -23,6 +23,7 @@ const PATHS = {
   ar: '<path d="M4.5 8.5v-3h3"/><path d="M16.5 5.5h3v3"/><path d="M19.5 15.5v3h-3"/><path d="M7.5 18.5h-3v-3"/><path d="M12 8 15.5 10v4L12 16l-3.5-2v-4L12 8Z"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   close: '<path d="m6.5 6.5 11 11m0-11-11 11"/>',
+  truck: '<path d="M3.5 7.5h10v9h-10z"/><path d="M13.5 10.5h3.6l2.4 3v3h-6"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/>',
   chevron: '<path d="m7 10 5 5 5-5"/>',
 };
 export const icon = (name, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
@@ -91,7 +92,7 @@ const buyBtn = (v, size, withOld = true) => `<button type="button" class="pp-buy
   <span class="pp-buy__prices">${withOld ? `<s class="pp-buy__old" data-old${v.oldPrice > v.price ? '' : ' hidden'} aria-label="Было ${num(v.oldPrice)} ₽">${num(v.oldPrice)}</s>` : ''}${rolling(v.price, 'pp-buy__price')}</span>
 </button>`;
 
-const plusBadge = value => `<span class="pp-plus-badge"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.4v5.2M3.4 6h5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span data-plus>${value}</span></span>`;
+export const plusBadge = value => `<span class="pp-plus-badge"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.4v5.2M3.4 6h5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span data-plus>${value}</span></span>`;
 
 // Сплит: «4 платежа по …» раскрывает график — сегодня и дальше раз в две недели
 const splitDates = split => Array.from({ length: split.parts }, (_, i) => {
