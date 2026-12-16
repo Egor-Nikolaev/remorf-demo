@@ -49,7 +49,7 @@ function model(p) {
   const word = n % 10 === 1 && n % 100 !== 11 ? 'отзыв' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'отзыва' : 'отзывов';
   return {
     full: false, id: p.id, name: p.name, split: { parts: 4, everyDays: 14 }, plusRate: 0.01,
-    rating: { value: p.rating.toFixed(1).replace('.', ','), count: `${n} ${word}`, reviews: 'на сайте Реморфа', source: 'Перенесём их при запуске' },
+    rating: { value: p.rating.toFixed(1).replace('.', ','), count: `${n} ${word}`, reviews: 'на сайте «Реморфа»', source: 'Перенесём их при запуске' },
     colors: p.colors.map(id => ({ id, ...COLORS[id] })),
     variants: [{ id: '', short: '', price: p.price, oldPrice: p.oldPrice }],
     photos, specs: [{ group: 'Основное', rows }], reviews: [],

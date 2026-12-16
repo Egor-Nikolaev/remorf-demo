@@ -122,13 +122,13 @@ function home() {
         <p><span>Производство и склад</span><i></i><b>свои, без посредников</b></p>
         <p><span>Возврат</span><i></i><b>условия уточняем</b></p>
       </div>
-      ${stub('Демо: условия возврата уточняем у Реморфа.')}
+      ${stub('Демо: условия возврата уточняем у «Реморфа».')}
     </div>
   </section>
 
   <section class="section">
     <div class="wrap">
-      ${head('Сейчас в прокате.', '', 'Коллекции Реморфа')}
+      ${head('Сейчас в прокате.', '', 'Коллекции «Реморфа»')}
       <div class="cols">
         <a class="col" href="#/catalog?col=Teddy"><img src="assets/img/cut-teddy-sofa.webp" alt="" loading="lazy"><span>Teddy</span></a>
         <a class="col" href="#/product/teddy-chair"><img src="assets/img/cut-teddy-chair.webp" alt="" loading="lazy"><span>Кресло Тедди</span></a>
@@ -147,7 +147,7 @@ function home() {
 }
 const reviews = (p) => {
   const list = p ? REVIEWS.filter(r => r.product === p.id) : REVIEWS;
-  if (!list.length) return `<p class="lead">${p.reviews ? `${reviewsN(p.reviews)} уже есть на сайте Реморфа, перенесём их при запуске.` : 'Здесь будут отзывы с фото покупателей этой модели.'}</p>`;
+  if (!list.length) return `<p class="lead">${p.reviews ? `${reviewsN(p.reviews)} уже есть на сайте «Реморфа», перенесём их при запуске.` : 'Здесь будут отзывы с фото покупателей этой модели.'}</p>`;
   return `<div class="reviews">${list.map(r => `<figure class="review">
   <img src="${img(r.img)}" alt="Пример фото в отзыве" loading="lazy"><figcaption><span class="stars">${r.stars}.0</span><p>${esc(r.text)}</p><small>${r.name}, ${r.city}</small></figcaption></figure>`).join('')}</div>
   ${stub('Демо: так будут выглядеть отзывы с фото. Тексты и снимки условные, в бою только настоящие отзывы после модерации.')}`;
@@ -480,7 +480,7 @@ function soloSetup() {
   document.querySelector('.foot .credits').outerHTML = '<p class="foot__hours">Пн–Вс, 10:00–19:00</p>';
   document.querySelector('.foot__in').insertAdjacentHTML('beforeend', cols.map(([t, l]) =>
     `<nav class="foot__col" aria-label="${t}"><b>${t}</b>${l.map(x => `<a href="#">${x}</a>`).join('')}</nav>`).join(''));
-  document.querySelector('.foot__note').textContent = '© Реморф, 2026';
+  document.querySelector('.foot__note').textContent = '© «Реморф», 2026';
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.scroll) return;
     e.preventDefault();
@@ -517,7 +517,7 @@ function render({ keepScroll = false } = {}) {
     const o = store.get('orders', []).find(x => String(x.n) === b.dataset.repeat);
     o.lines.forEach(l => { for (let i = 0; i < l.qty; i++) addToCart(l.id, l.color, l.size); }); location.hash = '#/cart';
   }));
-  document.title = page === 'product' && byId(arg) ? `${byId(arg).name}: купить в Реморфе` : 'Реморф: бескаркасная мебель с доставкой по России';
+  document.title = page === 'product' && byId(arg) ? `${byId(arg).name}: купить в «Реморфе»` : '«Реморф»: бескаркасная мебель с доставкой по России';
   if (keepScroll) window.scrollTo({ top: y, behavior: 'instant' });
   else if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
   else window.scrollTo({ top: 0, behavior: 'instant' });
@@ -560,7 +560,7 @@ function ask(q) {
 fab.addEventListener('click', () => {
   if (SOLO) return; // на показе карточки оператора нет
   ai.hidden = false; fab.hidden = true;
-  if (!log.children.length) say('Привет! Я ИИ-оператор Реморфа. Спросите про доставку, ткань, уход или раскладку. В демо ответы готовые, в бою они придут из базы знаний Реморфа.');
+  if (!log.children.length) say('Привет! Я ИИ-оператор «Реморфа». Спросите про доставку, ткань, уход или раскладку. В демо ответы готовые, в бою они придут из базы знаний «Реморфа».');
   ai.querySelector('input').focus();
 });
 const closeAi = () => { ai.hidden = true; fab.hidden = false; fab.focus(); };
