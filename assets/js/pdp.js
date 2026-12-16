@@ -36,7 +36,7 @@ function model(p) {
       colors: p.colors.map(id => ({ id, ...TEDDY.colors[id] })),
       variants: p.sizes.map(s => ({ id: s.id, short: s.label, price: s.price, oldPrice: s.oldPrice })),
       photos: TEDDY.photos, specs: TEDDY.specs, reviews: TEDDY.reviews, faq: TEDDY.faq,
-      sticky: TEDDY.photos[0].src,
+      sticky: TEDDY.thumb(p.colors[0], p.sizes[0].id),
     };
   }
   // Упрощённая версия: фото товара в ленте, характеристики из того, что о нём известно
@@ -337,7 +337,7 @@ const faqSec = m => `<section class="pp-faq pp-wrap" id="faq">
 
 /* ───────── Островок покупки ───────── */
 const sticky = m => `<div class="pp-sticky" data-sticky inert>
-  <img class="pp-sticky__img" src="${m.sticky}" alt="">
+  <img class="pp-sticky__img" src="${m.sticky}" alt="" data-sticky-img>
   <div class="pp-sticky__info"><span class="pp-t-ui">${m.name}</span>
     <span class="pp-t-caption pp-sticky__color"><i data-sticky-dot style="background:${m.colors[0].hex}"></i><span data-color-name>${m.colors[0].name}</span></span>
     ${rolling(m.variants[0].price, 'pp-t-caption pp-sticky__price')}</div>
@@ -467,13 +467,19 @@ export function bindPdp(p, api) {
     box.querySelectorAll('[data-fabric-fill]').forEach(e => e.setAttribute('fill', c.hex));
   });
 
+  if (m.full) {
+    const stickyPhoto = () => { box.querySelector('[data-sticky-img]').src = TEDDY.thumb(st.color, st.variant); };
+    listeners.color.push(stickyPhoto); listeners.variant.push(stickyPhoto);
+  }
+
   // Комплектация: цены прокручиваются, график Сплита и баллы пересчитываются
-  segs.filter(sg => sg.dataset.seg === 'variant').forEach(sg => sg.querySelectorAll('.pp-seg__opt').forEach(b => on(b, 'click', () => {
-    if (st.variant === b.dataset.val) return;
-    st.variant = b.dataset.val;
+  const setVariant = id => {
+    if (st.variant === id) return;
+    st.variant = id;
     segs.filter(x => x.dataset.seg === 'variant').forEach(x => setSeg(x, st.variant));
     listeners.variant.forEach(f => f());
-  })));
+  };
+  segs.filter(sg => sg.dataset.seg === 'variant').forEach(sg => sg.querySelectorAll('.pp-seg__opt').forEach(b => on(b, 'click', () => setVariant(b.dataset.val))));
   listeners.variant.push(() => {
     const v = variant();
     box.querySelectorAll('[data-roll-price]').forEach(e => setRolling(e, v.price));
@@ -591,6 +597,10 @@ export function bindPdp(p, api) {
   on(chat, 'click', e => { e.preventDefault(); document.querySelector('.ai-fab')?.click(); });
 
   if (m.full) bindFull();
+  // Цвет и комплектация из ссылки (QR с компьютера). Берём только те, что есть у товара
+  const fromUrl = new URLSearchParams(location.hash.split('?')[1]);
+  if (m.variants.some(v => v.id === fromUrl.get('v'))) setVariant(fromUrl.get('v'));
+  if (m.colors.some(c => c.id === fromUrl.get('c')) && fromUrl.get('c') !== st.color) setColor(fromUrl.get('c'));
   api.cleanup(() => off.forEach(f => f()));
 
   function fabricPreview(id) {
@@ -730,8 +740,10 @@ export function bindPdp(p, api) {
     const qrBtn = stageEl.querySelector('[data-qr-btn]'), qr = stageEl.querySelector('.pp-qr');
     const setQr = open => {
       qr.classList.toggle('is-open', open); qr.inert = !open; qrBtn.setAttribute('aria-expanded', open);
-      if (!open) return;
-      const t = api.qrTarget();
+      if (open) drawQr();
+    };
+    const drawQr = () => {
+      const t = api.qrTarget({ c: st.color, v: st.variant });
       const code = qr.querySelector('.pp-qr__code'), text = qr.querySelector('[data-qr-text]');
       code.replaceChildren();
       if (t.local && !t.publicUrl) {
@@ -743,6 +755,9 @@ export function bindPdp(p, api) {
         text.textContent = 'Наведите камеру телефона — диван появится у вас в комнате';
       }
     };
+    // Сменили цвет или раму при открытом окне: код перерисовываем
+    const syncQr = () => { if (qr.classList.contains('is-open')) drawQr(); };
+    listeners.color.push(syncQr); listeners.variant.push(syncQr);
     on(qrBtn, 'click', () => setQr(!qr.classList.contains('is-open')));
     on(stageEl.querySelector('[data-qr-close]'), 'click', () => setQr(false));
     on(document, 'keydown', e => { if (e.key === 'Escape') setQr(false); });

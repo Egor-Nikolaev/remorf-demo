@@ -112,6 +112,8 @@ export const TEDDY = {
     asphalt: { name: 'Асфальт', hex: '#5F5E5C' },
     black: { name: 'Чёрный', hex: '#2A2A2A' },
   },
+  // Миниатюра для корзины и плашки покупки: снимок нашей 3D-модели в выбранном цвете и комплектации
+  thumb: (color, variant) => `${T}thumb/${color}-${variant}.webp`,
   photos: [
     { src: T + 'packshot-sand.jpg', w: 864, h: 1152, alt: 'Диван Тедди песочного цвета на белом фоне' },
     { src: T + 'life-rust.jpg', video: T + 'life-rust.mp4', w: 720, h: 1280, alt: 'Мужчина отдыхает на рыжем вельветовом диване в светлой гостиной' }, // [П]

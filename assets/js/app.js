@@ -45,6 +45,8 @@ const variant = (p, size) => p.sizes?.find(s => s.id === size) || p;
 const sizeText = v => v.note || (v.label ? v.label + ' см' : '');
 
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>';
+// Фото строки заказа: у Тедди по цвету и комплектации, у остальных товаров общее
+const linePhoto = (p, l) => (p.id === 'teddy-200' && p.colors.includes(l.color) ? TEDDY.thumb(l.color, variant(p, l.size).id || 'frame') : img(p.img));
 const stub = text => `<p class="note">${text}</p>`;
 const head = (title, extra = '', rest = '') => `<div class="sec-head"><h2>${title}${rest ? ` <span class="rest">${rest}</span>` : ''}</h2>${extra}</div>`;
 function card(p) {
@@ -207,11 +209,12 @@ function paint(mv) {
 // Телефон не откроет localhost или адрес домашней сети, а камера для примерки работает только по https.
 // Поэтому с такого адреса QR ведёт на опубликованное демо из <meta name="public-url">, если оно задано.
 const isLocal = h => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)|\.local$|\.test$/.test(h);
-function qrTarget() {
+// pick: выбранные на компьютере цвет и комплектация, телефон откроет диван таким же
+function qrTarget(pick = {}) {
   const publicUrl = document.querySelector('meta[name="public-url"]')?.content.trim();
   const local = location.protocol === 'file:' || isLocal(location.hostname);
   const base = local && publicUrl ? publicUrl : location.href.split('#')[0];
-  return { publicUrl, local, base, url: base + '#/product/teddy-200?ar=1' };
+  return { publicUrl, local, base, url: base + '#/product/teddy-200?' + new URLSearchParams({ ar: 1, ...pick }) };
 }
 function showQR() {
   const dlg = document.querySelector('.qr');
@@ -247,7 +250,7 @@ function drawerHtml() {
   drawer.querySelector('.drawer__count').textContent = n ? plural(n, 'товар', 'товара', 'товаров') : 'Пусто';
   drawer.querySelector('.drawer__list').innerHTML = lines.map(l => {
     const p = byId(l.id), v = variant(p, l.size);
-    return `<div class="drawer__item"><img src="${p.id === 'teddy-200' ? TEDDY.photos[0].src : img(p.img)}" alt="">
+    return `<div class="drawer__item"><img src="${linePhoto(p, l)}" alt="">
       <div><p>${esc(p.name)}</p><small><i class="dot dot--s" style="background:${colorOf(p, l.color)?.hex || '#ccc'}"></i>${colorOf(p, l.color)?.name || ''}${sizeText(v) ? ', ' + sizeText(v) : ''}</small>
         <div class="qty"><button type="button" data-dq="${l.key}" data-d="-1" aria-label="Меньше"${l.qty === 1 ? ' disabled' : ''}>−</button><span>${l.qty}</span><button type="button" data-dq="${l.key}" data-d="1" aria-label="Больше">+</button></div></div>
       <div class="drawer__price"><span>${rub(v.price * l.qty)}</span>${v.oldPrice > v.price ? `<s>${rub(v.oldPrice * l.qty)}</s>` : ''}</div></div>`;
@@ -338,7 +341,7 @@ function cartPage() {
       <div>
         <h1>Корзина</h1>
         ${lines.map(l => { const p = byId(l.id); return `<div class="line">
-          <img src="${img(p.img)}" alt="">
+          <img src="${linePhoto(p, l)}" alt="">
           <div><a class="line__name" href="#/product/${p.id}">${esc(p.name)}</a>
             <small><i class="dot dot--s" style="background:${colorOf(p, l.color)?.hex || '#ccc'}"></i>${colorOf(p, l.color)?.name || ''}${sizeText(variant(p, l.size)) ? ', ' + sizeText(variant(p, l.size)) : ''}</small>
             <div class="qty"><button type="button" data-q="${l.key}" data-d="-1" aria-label="Меньше"${l.qty === 1 ? ' disabled' : ''}>−</button><span>${l.qty}</span><button type="button" data-q="${l.key}" data-d="1" aria-label="Больше">+</button></div>
