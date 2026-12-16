@@ -4,14 +4,14 @@
 // в упрощённом виде: первый экран, характеристики, отзывы, вопросы.
 // Анимации Motion заменены на CSS-переходы, IntersectionObserver и requestAnimationFrame.
 // innerHTML здесь получает только текст, написанный в коде и в data.js; ввода пользователя и данных из URL нет.
-import { TEDDY, COLORS, FAQ } from './data.js';
+import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js';
 
 const NB = ' ';
 const fmt = n => n.toLocaleString('ru-RU').replace(/\s/g, NB) + NB + '₽';
 const num = n => n.toLocaleString('ru-RU').replace(/\s/g, NB);
 // Короткие предлоги и союзы не висят в конце строки, перед тире неразрывный пробел
-const bind = x => x.replace(/(^|[\s ])([А-Яа-яЁё]{1,2}) /g, '$1$2 ').replace(/(^|[\s ])([А-Яа-яЁё]{1,2}) /g, '$1$2 ').replace(/ —/g, ' —');
-const twoTone = (lead, rest, cls = 'pp-h-l', tag = 'h2') => `<${tag} class="pp-twotone ${cls}">${bind(lead)} <span class="pp-twotone__rest">${bind(rest)}</span></${tag}>`;
+export const bind = x => x.replace(/(^|[\s ])([А-Яа-яЁё]{1,2}) /g, '$1$2 ').replace(/(^|[\s ])([А-Яа-яЁё]{1,2}) /g, '$1$2 ').replace(/ —/g, ' —');
+export const twoTone = (lead, rest, cls = 'pp-h-l', tag = 'h2') => `<${tag} class="pp-twotone ${cls}">${bind(lead)} <span class="pp-twotone__rest">${bind(rest)}</span></${tag}>`;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp01 = v => Math.min(Math.max(v, 0), 1);
 const nbsp = s => s.replace(/(\d) × (\d)/g, '$1 × $2').replace(/(\d) (см|кг)/g, '$1 $2');
@@ -25,7 +25,7 @@ const PATHS = {
   close: '<path d="m6.5 6.5 11 11m0-11-11 11"/>',
   chevron: '<path d="m7 10 5 5 5-5"/>',
 };
-const icon = (name, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
+export const icon = (name, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
 const star = size => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.6c.3 0 .55.17.67.44l1.55 3.4 3.7.42c.3.03.54.23.63.51.09.28 0 .59-.22.78L11.56 9.7l.77 3.66a.74.74 0 0 1-1.08.8L8 12.3l-3.25 1.86a.74.74 0 0 1-1.08-.8l.77-3.66-2.77-2.54a.74.74 0 0 1 .41-1.29l3.7-.42 1.55-3.4A.74.74 0 0 1 8 1.6Z"/></svg>`;
 
 /* ───────── Данные карточки ───────── */
@@ -40,8 +40,10 @@ function model(p) {
     };
   }
   // Упрощённая версия: фото товара в ленте, характеристики из того, что о нём известно
-  let photos = p.gallery.map((g, i) => ({ src: `assets/img/${g}.jpg`, w: 4, h: 5, alt: i ? `${p.name}, фото ${i + 1}` : p.name }));
-  while (photos.length < 5) photos = photos.concat(photos); // лента должна быть шире экрана
+  let photos = p.gallery.map((g, i) => ({ src: `assets/img/${g}.jpg`, w: (PHOTO_SIZE[g] || [4, 5])[0], h: (PHOTO_SIZE[g] || [4, 5])[1], alt: i ? `${p.name}, фото ${i + 1}` : p.name }));
+  // Один-два снимка показываем неподвижно: лента из повторов одного кадра выглядит ошибкой
+  const still = photos.length < 3;
+  while (!still && photos.length < 5) photos = photos.concat(photos); // лента должна быть шире экрана
   const rows = [['Коллекция', p.collection]];
   if (p.bed) rows.push(['Спальное место', p.bed.replace('×', ' × ') + ' см']);
   rows.push(['Трансформация', p.unfold ? 'Раскладывается без механизмов' : 'Не раскладывается'], ['Чехол', 'Съёмный, можно стирать'], ['Доставка', 'Бесплатно, в пункт выдачи или курьером']);
@@ -52,14 +54,14 @@ function model(p) {
     rating: { value: p.rating.toFixed(1).replace('.', ','), count: `${n} ${word}`, reviews: 'на сайте «Реморфа»', source: 'Перенесём их при запуске' },
     colors: p.colors.map(id => ({ id, ...COLORS[id] })),
     variants: [{ id: '', short: '', price: p.price, oldPrice: p.oldPrice }],
-    photos, specs: [{ group: 'Основное', rows }], reviews: [],
+    photos, still, specs: [{ group: 'Основное', rows }], reviews: [],
     faq: FAQ.filter(([q]) => p.unfold || !/расклад/i.test(q)),
     sticky: `assets/img/${p.img}.jpg`,
   };
 }
 
 /* ───────── Контролы ───────── */
-const swatches = (colors, value, { size = 32, wide = 56, label = 'Цвет ткани' } = {}) =>
+export const swatches = (colors, value, { size = 32, wide = 56, label = 'Цвет ткани' } = {}) =>
   `<div class="pp-swatches" role="radiogroup" aria-label="${label}" style="--sz:${size}px;--wide:${wide}px">${colors.map(c =>
     `<button type="button" role="radio" aria-checked="${c.id === value}" aria-label="${c.name}" class="pp-swatch" data-color="${c.id}"><span class="pp-swatch__dot" style="background:${c.hex}"></span></button>`).join('')}</div>`;
 
@@ -109,7 +111,7 @@ const splitLine = (price, split) => `<div class="pp-split" data-split>
 </div>`;
 
 /* ───────── Текстуры для схем: одна система на странице ───────── */
-const TEXTURES = `<svg class="pp-tx" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+export const TEXTURES = `<svg class="pp-tx" width="0" height="0" aria-hidden="true" focusable="false"><defs>
   <pattern id="tx-rib" width="12" height="2.6" patternUnits="userSpaceOnUse"><rect width="12" height="1.1" y="1.5" fill="rgba(0,0,0,.13)"/><rect width="12" height=".45" y=".35" fill="rgba(255,255,255,.18)"/></pattern>
   <pattern id="tx-rib-v" width="2.6" height="12" patternUnits="userSpaceOnUse"><rect width="1.1" height="12" x="1.5" fill="rgba(0,0,0,.13)"/><rect width=".45" height="12" x=".35" fill="rgba(255,255,255,.18)"/></pattern>
   <pattern id="tx-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#27b2f2"/></pattern>
@@ -142,7 +144,7 @@ function hero(m, s) {
   const c = m.colors[0];
   return `<section class="pp-hero" aria-label="${m.name}">
     <div class="pp-hero__stage">
-      ${ribbon(m.photos)}
+      ${m.still ? `<div class="pp-still">${m.photos.map(x => `<img src="${x.src}" alt="${x.alt}" width="${x.w}" height="${x.h}">`).join('')}</div>` : ribbon(m.photos)}
       ${m.full ? `<a class="pp-pill pp-hero__3d pp-t-ui" href="#/product/${m.id}#model" data-scroll="model">${icon('cube', 20)} Покрутить в 3D</a>` : ''}
     </div>
     <div class="pp-hero__panel">
@@ -259,7 +261,7 @@ function scene(stage, color) {
   ][stage];
   return `<svg class="pp-scene" viewBox="0 0 200 120" aria-hidden="true" data-scene>${floor}${body}</svg>`;
 }
-const arrives = color => `<section class="pp-arrives pp-wrap">
+export const arrives = color => `<section class="pp-arrives pp-wrap">
   <div class="pp-sec__head">${twoTone('Никакой сборки.', 'Диван приезжает сжатым и раскрывается дома сам.')}</div>
   <ol class="pp-arrives__list">${TEDDY.arrives.map((s, i) => `<li class="pp-arrives__item">${scene(i, color)}<h3 class="pp-h-s">${s.title}</h3><p class="pp-arrives__text">${bind(s.text)}</p></li>`).join('')}</ol>
 </section>`;
@@ -328,7 +330,7 @@ const reviewsSec = m => `<section class="pp-reviews pp-wrap" id="reviews">
 </section>`;
 
 /* ───────── Вопросы ───────── */
-const faqSec = m => `<section class="pp-faq pp-wrap" id="faq">
+export const faqSec = m => `<section class="pp-faq pp-wrap" id="faq">
   <div class="pp-sec__head"><h2 class="pp-h-l pp-twotone">Вопросы и ответы.<br><span class="pp-twotone__rest">Если чего‑то нет${NB}—<br><a class="pp-twotone__link" href="#chat" data-chat>напишите нам</a>.</span></h2></div>
   <div class="pp-sec__body"><div class="pp-sec__main pp-faq__list">${m.faq.map(([q, a], i) => `<div class="pp-qa${i ? '' : ' is-open'}">
     <button type="button" class="pp-qa__q" aria-expanded="${!i}"><span class="pp-h-s">${q}</span><span class="pp-qa__icon">${icon('plus', 20)}</span></button>
@@ -406,6 +408,22 @@ addEventListener('pointerdown', () => { root.dataset.input = 'pointer'; }, true)
 addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') root.dataset.input = 'key'; }, true);
 
 /* ───────── Поведение ───────── */
+export function bindQa(box, on) {
+  const qas = [...box.querySelectorAll('.pp-qa')];
+  qas.forEach(qa => on(qa.querySelector('.pp-qa__q'), 'click', () => {
+    const wasOpen = qa.classList.contains('is-open');
+    const other = qas.some(x => x !== qa && x.classList.contains('is-open'));
+    qas.forEach(x => { x.classList.remove('is-open', 'is-after'); x.querySelector('.pp-qa__q').setAttribute('aria-expanded', false); });
+    if (!wasOpen) { qa.classList.add('is-open'); qa.classList.toggle('is-after', other); qa.querySelector('.pp-qa__q').setAttribute('aria-expanded', true); }
+  }));
+}
+export function bindScenes(box, observe) {
+  box.querySelectorAll('[data-scene]').forEach(sc => {
+    if (reduced()) { sc.classList.add('is-in', 'is-still'); return; }
+    observe(sc, ([e], io) => { if (e.isIntersecting) { sc.classList.add('is-in'); io.disconnect(); } }, { rootMargin: '0px 0px -15% 0px' });
+  });
+}
+
 export function bindPdp(p, api) {
   const m = model(p);
   const box = document.querySelector('[data-pdp]');
@@ -490,7 +508,7 @@ export function bindPdp(p, api) {
   });
 
   // Лента фото: сама плывёт влево, её можно тянуть и бросать — докатится по инерции
-  (() => {
+  if (!m.still) (() => {
     const rb = box.querySelector('.pp-ribbon'), track = rb.querySelector('.pp-ribbon__track');
     const DRIFT = 28, FRICTION = 0.92;
     let x = 0, vel = 0, drag = null, set = 0, raf = 0, last = 0, visible = true;
@@ -586,15 +604,7 @@ export function bindPdp(p, api) {
   if (m.full) listeners.variant.push(drawSpecs);
 
   // Вопросы: открыт первый; если открыли другой — новый ждёт, пока прежний закроется
-  const qas = [...box.querySelectorAll('.pp-qa')];
-  qas.forEach(qa => on(qa.querySelector('.pp-qa__q'), 'click', () => {
-    const wasOpen = qa.classList.contains('is-open');
-    const other = qas.some(x => x !== qa && x.classList.contains('is-open'));
-    qas.forEach(x => { x.classList.remove('is-open', 'is-after'); x.querySelector('.pp-qa__q').setAttribute('aria-expanded', false); });
-    if (!wasOpen) { qa.classList.add('is-open'); qa.classList.toggle('is-after', other); qa.querySelector('.pp-qa__q').setAttribute('aria-expanded', true); }
-  }));
-  const chat = box.querySelector('[data-chat]');
-  on(chat, 'click', e => { e.preventDefault(); document.querySelector('.ai-fab')?.click(); });
+  bindQa(box, on);
 
   if (m.full) bindFull();
   // Цвет и комплектация из ссылки (QR с компьютера). Берём только те, что есть у товара
@@ -669,10 +679,7 @@ export function bindPdp(p, api) {
     listeners.color.push(draw, drawLegend); listeners.variant.push(draw, drawLegend);
 
     // Как приезжает: сцены оживают при появлении
-    box.querySelectorAll('[data-scene]').forEach(sc => {
-      if (reduced()) { sc.classList.add('is-in', 'is-still'); return; }
-      observe(sc, ([e], io) => { if (e.isIntersecting) { sc.classList.add('is-in'); io.disconnect(); } }, { rootMargin: '0px 0px -15% 0px' });
-    });
+    bindScenes(box, observe);
 
     // 3D: модель грузим за полтора экрана до блока, раскрываем на глазах
     const stageEl = box.querySelector('[data-stage]'), view = stageEl.querySelector('[data-stage-view]');
