@@ -109,7 +109,7 @@ p { text-wrap: pretty; }
 .badge:empty { display: none; }
 .badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff;
   font: 500 12px/18px var(--font); text-align: center; font-variant-numeric: tabular-nums; }
-.badge.pop { animation: pop .4s var(--spring); }
+.badge.is-pop { animation: pop .4s var(--spring); }
 @keyframes pop { from { scale: .4; opacity: 0; } }
 @media (max-width: 1100px) { .nav a:not(.nav__cat) { display: none; } }
 @media (max-width: 760px) {

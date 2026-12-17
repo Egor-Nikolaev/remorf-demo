@@ -4,7 +4,7 @@
 // в упрощённом виде: первый экран, характеристики, отзывы, вопросы.
 // Анимации Motion заменены на CSS-переходы, IntersectionObserver и requestAnimationFrame.
 // innerHTML здесь получает только текст, написанный в коде и в data.js; ввода пользователя и данных из URL нет.
-import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js?v=1.1.6';
+import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js?v=1.1.7';
 
 const NB = ' ';
 const fmt = n => n.toLocaleString('ru-RU').replace(/\s/g, NB) + NB + '₽';

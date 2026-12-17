@@ -1,5 +1,5 @@
-import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js?v=1.1.6';
-import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js?v=1.1.6';
+import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js?v=1.1.7';
+import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js?v=1.1.7';
 
 const app = document.getElementById('app');
 // Показ одной карточки (<meta name="solo">): id товара или пусто, если показываем весь сайт
@@ -20,7 +20,7 @@ const favs = () => list('fav');
 function counters() {
   const n = cart().reduce((s, l) => s + l.qty, 0);
   const b = document.querySelector('[data-count="cart"]');
-  if (b.textContent !== String(n || '')) { b.textContent = n || ''; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  if (b.textContent !== String(n || '')) { b.textContent = n || ''; b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
   document.querySelector('[data-count="fav"]').textContent = favs().length || '';
 }
 function toast(text) {
