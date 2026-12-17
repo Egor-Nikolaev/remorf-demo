@@ -4,7 +4,7 @@
 // в упрощённом виде: первый экран, характеристики, отзывы, вопросы.
 // Анимации Motion заменены на CSS-переходы, IntersectionObserver и requestAnimationFrame.
 // innerHTML здесь получает только текст, написанный в коде и в data.js; ввода пользователя и данных из URL нет.
-import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js?v=1.1.5';
+import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js?v=1.1.6';
 
 const NB = ' ';
 const fmt = n => n.toLocaleString('ru-RU').replace(/\s/g, NB) + NB + '₽';
@@ -422,7 +422,9 @@ export function bindQa(box, on) {
 export function bindScenes(box, observe) {
   box.querySelectorAll('[data-scene]').forEach(sc => {
     if (reduced()) { sc.classList.add('is-in', 'is-still'); return; }
-    observe(sc, ([e], io) => { if (e.isIntersecting) { sc.classList.add('is-in'); io.disconnect(); } }, { rootMargin: '0px 0px -15% 0px' });
+    // Сцена играет, когда верх доходит до середины экрана; сбрасывается, только когда ушла целиком ниже экрана (сброс не виден)
+    observe(sc, ([e]) => { if (e.isIntersecting) sc.classList.add('is-in'); }, { rootMargin: '0px 0px -50% 0px' });
+    observe(sc, ([e]) => { if (!e.isIntersecting && e.boundingClientRect.top > 0) sc.classList.remove('is-in'); });
   });
 }
 
@@ -720,7 +722,12 @@ export function bindPdp(p, api) {
     off.push(() => u.anims.forEach(a => a.stop()));
     ufSeg.querySelectorAll('.pp-seg__opt').forEach(b => on(b, 'click', () => setMode(b.dataset.val)));
     let ufTimer;
-    observe(ufStage, ([e], io) => { if (e.isIntersecting) { io.disconnect(); ufTimer = setTimeout(() => setMode('bed'), 600); } }, { rootMargin: '0px 0px -25% 0px' });
+    // Скролл вниз к блоку — кровать, блок ушёл ниже экрана — снова диван; ушёл вверх — не трогаем
+    observe(ufStage, ([e]) => {
+      clearTimeout(ufTimer);
+      const m = e.isIntersecting ? 'bed' : e.boundingClientRect.top > 0 ? 'sofa' : null;
+      if (m) ufTimer = setTimeout(() => setMode(m), m === 'bed' ? 600 : 300); // delay debounces jitter at the trigger line
+    }, { rootMargin: '0px 0px -25% 0px' });
     off.push(() => clearTimeout(ufTimer));
     draw(); drawLegend();
     listeners.color.push(draw, drawLegend); listeners.variant.push(draw, drawLegend);

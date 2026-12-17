@@ -1,5 +1,5 @@
-import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js?v=1.1.5';
-import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js?v=1.1.5';
+import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js?v=1.1.6';
+import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js?v=1.1.6';
 
 const app = document.getElementById('app');
 // Показ одной карточки (<meta name="solo">): id товара или пусто, если показываем весь сайт
@@ -337,6 +337,64 @@ function stripes(box) {
   box.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { pointer = null; wake(); } });
 }
 stripes(document.querySelector('.foot .stripes'));
+
+/* Полосы подвала — коробка попкорна (Popcorn.jsx Богдана): от нажатия или быстрого движения мыши вылетает зёрнышко,
+   раскрывается, падает на край коробки горкой и через несколько секунд исчезает */
+function popcorn(bar) {
+  if (!bar || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const G = 1700, MAX = 36, LIFE = 5200, SIZE = 34;
+  // Пухлые знаки из логотипа-попкорна, цвета полос
+  const SHAPES = [
+    ['799.9 749.5 65.2 53.5', 'M812.11 753.08C800.36 755.91 803.89 762.49 807.12 765.43C802.14 765.43 799.90 770.76 804.53 774.45C802.38 775.80 799.90 781.58 806.18 786.06C831.01 802.98 857.19 791.28 861.59 785.03C865.10 780.03 860.99 777.68 858.49 777.13C859.69 776.70 861.99 774.49 861.59 769.14C861.08 762.45 844.93 758.41 838.05 762.95C840.74 754.11 826.79 749.54 812.11 753.08Z'],
+    ['995.7 751.0 68.0 44.5', 'M1032.04 751.05C1052.27 751.00 1051.17 756.70 1048.09 759.56C1063.71 764.21 1058.14 784.64 1052.34 785.94C1054.79 789.89 1049.85 795.26 1029.80 795.37C1009.76 795.48 1005.93 788.57 1009.50 785.72C995.67 776.72 1006.08 760.68 1010.42 760.27C1006.88 757.47 1006.76 751.10 1032.04 751.05Z'],
+  ];
+  const FILL = ['#78d3fd', '#ec370f', '#27b2f2'], any = a => a[Math.floor(Math.random() * a.length)];
+  const box = document.createElement('div'), layer = document.createElement('div');
+  box.className = 'pop'; layer.className = 'pop__layer'; layer.setAttribute('aria-hidden', 'true');
+  bar.replaceWith(box); box.append(bar, layer);
+  let list = [], raf = 0, last = 0, shot = 0, prev = null;
+  const tick = now => {
+    const dt = Math.min((now - last) / 1000, 0.04); last = now;
+    for (const k of list) {
+      k.sv += (320 * (1 - k.s) - 16 * k.sv) * dt; k.s += k.sv * dt;
+      if (!k.landed) {
+        k.vy += G * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.r += k.vr * dt;
+        if (k.vy > 0 && k.y >= k.rest) {
+          k.y = k.rest;
+          if (k.vy > 260) { k.vy *= -0.28; k.vx *= 0.5; } else k.landed = now;
+        }
+      }
+      const age = k.landed ? now - k.landed : 0;
+      k.fade = age > LIFE ? Math.max(0, 1 - (age - LIFE) / 600) : 1;
+      k.el.style.opacity = k.fade;
+      k.el.style.transform = `translate(${k.x - SIZE / 2}px, ${k.y - SIZE / 2}px) rotate(${k.r}deg) scale(${Math.max(k.s, 0.05)})`;
+      if (!k.fade) k.el.remove();
+    }
+    list = list.filter(k => k.fade);
+    raf = list.length ? requestAnimationFrame(tick) : 0;
+  };
+  const spawn = clientX => {
+    const r = box.getBoundingClientRect(), x = Math.min(Math.max(clientX - r.left, 12), r.width - 12);
+    const near = list.filter(k => Math.abs(k.restX - x) < 18).length; // горка: рядом уже лежат, новая ляжет выше
+    const el = document.createElement('span'), [vb, d] = any(SHAPES), [, , w, h] = vb.split(' ');
+    el.className = 'pop__k';
+    el.innerHTML = `<svg viewBox="${vb}" width="${SIZE}" height="${Math.round(SIZE * h / w)}"><path fill="${any(FILL)}" d="${d}"/></svg>`;
+    layer.append(el);
+    const vx = (Math.random() - 0.5) * 260;
+    list.push({ el, x, y: 4, vx, vy: -(420 + Math.random() * 220), r: Math.random() * 40 - 20, vr: (Math.random() - 0.5) * 520,
+      s: 0.22, sv: 0, landed: 0, restX: x + vx * 0.55, rest: -SIZE * 0.36 - Math.min(near, 5) * 9 });
+    if (list.length > MAX) list.shift().el.remove();
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  };
+  box.addEventListener('pointerdown', e => spawn(e.clientX));
+  box.addEventListener('pointermove', e => {
+    const now = performance.now(), was = prev;
+    prev = { x: e.clientX, t: now };
+    if (!was || e.pointerType !== 'mouse') return;
+    if (Math.abs(e.clientX - was.x) / Math.max(now - was.t, 1) > 1.6 && now - shot > 140) { shot = now; spawn(e.clientX); }
+  });
+}
+popcorn(document.querySelector('.foot .stripes'));
 
 /* ───────── Корзина и оформление ───────── */
 const lineSum = (l, k = 'price') => variant(byId(l.id), l.size)[k] * l.qty;

@@ -511,7 +511,8 @@ body.is-ar-entry .pp-ar-button { bottom: 0; width: calc(100% - 2 * var(--pad)); 
   .pp-specs__row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 16px; } /* правка 39: подпись не сжимается в ноль */
   .pp-plan { max-width: 240px; }
   .pp-reviews__list { grid-template-columns: 1fr; }
-  .pp-sticky { bottom: 8px; width: calc(100% - 16px); padding: 6px; gap: 10px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  /* safe-area — в отступе снизу, а не в padding: иначе в Telegram/iOS круглая пилюля раздувается и кнопка уезжает вверх */
+  .pp-sticky { bottom: calc(8px + env(safe-area-inset-bottom)); width: calc(100% - 16px); padding: 6px; gap: 10px; }
   .pp-sticky__img { display: none; }
   .pp-sticky__info { padding-left: 14px; }
   /* Островок минималистичнее (правка 40): цена под названием, цвет не повторяем, кнопка — только «В корзину» */

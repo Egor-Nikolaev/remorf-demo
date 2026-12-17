@@ -194,6 +194,10 @@ model-viewer.is-loaded .mv-load { opacity: 0; }
 .stripes { display: flex; height: clamp(96px, 11vw, 176px); margin: 0 8px; border-radius: var(--r-photo); overflow: hidden; touch-action: pan-y; }
 .stripes > span { flex: 1 1 0; min-width: 0; background: var(--red); }
 .stripes > span:nth-child(even) { background: var(--sky); }
+.pop { position: relative; }
+.pop__layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pop__k { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.pop__k svg { display: block; }
 
 /* ИИ-оператор */
 .ai-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 45; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%;
