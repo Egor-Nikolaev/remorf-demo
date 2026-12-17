@@ -4,7 +4,7 @@
 // в упрощённом виде: первый экран, характеристики, отзывы, вопросы.
 // Анимации Motion заменены на CSS-переходы, IntersectionObserver и requestAnimationFrame.
 // innerHTML здесь получает только текст, написанный в коде и в data.js; ввода пользователя и данных из URL нет.
-import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js';
+import { TEDDY, COLORS, FAQ, PHOTO_SIZE } from './data.js?v=1.1.5';
 
 const NB = ' ';
 const fmt = n => n.toLocaleString('ru-RU').replace(/\s/g, NB) + NB + '₽';
@@ -324,7 +324,8 @@ const reviewsSec = m => `<section class="pp-reviews pp-wrap" id="reviews">
       <p class="pp-t-caption pp-hero__muted">${m.rating.count} · ${m.rating.reviews}<br>${m.rating.source}</p>
     </div>
     <div class="pp-sec__main pp-reviews__list">${m.reviews.map(r => `<div class="pp-review">
-      <div class="pp-review__top"><div class="pp-review__stars" aria-label="${r.stars} из 5">${star(14).repeat(r.stars)}</div></div>
+      <div class="pp-review__top"><div class="pp-review__stars" aria-label="${r.stars} из 5">${star(14).repeat(r.stars)}</div>
+        <span class="pp-review__src" title="Отзыв с Ozon"><img src="assets/img/brands/ozon.svg" alt="Ozon" width="56" height="12"></span></div>
       <p class="pp-review__text">${r.text}</p>
       <p class="pp-t-caption pp-hero__muted">${r.name} · ${r.date}</p></div>`).join('')}</div>
   </div>
@@ -508,28 +509,70 @@ export function bindPdp(p, api) {
     box.querySelector('[data-plus]').textContent = Math.floor(v.price * m.plusRate);
   });
 
-  // Лента фото: сама плывёт влево, её можно тянуть и бросать — докатится по инерции
+  // Лента фото: сама плывёт влево. Мышью её тянут и бросают, на телефоне листает родная прокрутка браузера
   if (!m.still) (() => {
     const rb = box.querySelector('.pp-ribbon'), track = rb.querySelector('.pp-ribbon__track');
     const DRIFT = 28, FRICTION = 0.92;
-    let x = 0, vel = 0, drag = null, set = 0, raf = 0, last = 0, visible = true;
-    const measure = () => { set = track.scrollWidth / 2; };
+    const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const base = [...track.children].slice(0, track.children.length / 2);
+    let copies = 2, x = 0, vel = 0, drag = null, set = 0, raf = 0, last = 0, visible = true, held = false;
     const wrap = v => (set ? ((v % set) - set) % set : v);
-    const draw = () => { track.style.transform = `translate3d(${x}px,0,0)`; };
+    const draw = () => { track.style.transform = x ? `translate3d(${x}px,0,0)` : ''; };
+    // Длину круга меряем по самим фото: scrollWidth в Safari считает картинки в исходном размере и врёт в разы.
+    // Повторов столько, чтобы лента не кончилась ни на широком мониторе, ни при сильном свайпе
+    const measure = () => {
+      const was = set;
+      set = track.children[base.length].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
+      if (was && set) { const k = set / was; x *= k; if (drag) drag.from *= k; }
+      const need = set ? Math.ceil(rb.clientWidth / set) + (touch ? 4 : 1) : copies;
+      while (copies < need) { base.forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); track.append(c); }); copies++; }
+    };
     const tick = now => {
       const dt = Math.min(now - (last || now), 64) / 1000; last = now;
-      if (!drag) {
+      if (!drag && !held) {
         vel *= Math.pow(FRICTION, dt * 60); if (Math.abs(vel) < 1) vel = 0;
         x = wrap(x + ((reduced() ? 0 : -DRIFT) + vel) * dt); draw();
       }
-      raf = visible ? requestAnimationFrame(tick) : 0;
+      raf = visible && !held ? requestAnimationFrame(tick) : 0;
     };
-    const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
-    measure(); start();
-    rb.querySelectorAll('img').forEach(i => i.complete || on(i, 'load', measure));
-    on(window, 'resize', measure);
+    const start = () => { if (!raf && !held) { last = 0; raf = requestAnimationFrame(tick); } };
+    measure();
     observe(rb, ([e]) => { visible = e.isIntersecting; if (visible) start(); });
     off.push(() => cancelAnimationFrame(raf));
+    // Высота ленты меняется и без поворота: догрузился шрифт, спряталась адресная строка
+    let resized = measure;
+    const size = new ResizeObserver(() => resized()); size.observe(rb); off.push(() => size.disconnect());
+
+    if (touch) {
+      rb.classList.add('is-native');
+      // Держимся в третьем повторе: с каждой стороны по два круга запаса, до края не долистать
+      const home = () => { if (!set) return; const at = rb.scrollLeft, to = 2 * set + (((at % set) + set) % set); if (Math.abs(to - at) > 1) rb.scrollLeft = to; };
+      let finger = false, from = 0, idle = 0;
+      const settle = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => {
+          if (finger) return;
+          home();
+          // Листали вбок: лента остаётся на выбранном фото. Просто коснулись или крутили страницу: плывёт дальше
+          if (held && Math.abs(((rb.scrollLeft - from) % set)) < 8) { held = false; start(); }
+        }, 160);
+      };
+      home();
+      on(rb, 'touchstart', () => {
+        finger = true; clearTimeout(idle);
+        if (!held || x) { held = true; const shift = -x; x = 0; vel = 0; draw(); rb.scrollLeft += shift; }
+        home(); // листают очередями: каждый раз начинаем подальше от края
+        from = rb.scrollLeft;
+      }, { passive: true });
+      ['touchend', 'touchcancel'].forEach(ev => on(rb, ev, () => { finger = false; settle(); }, { passive: true }));
+      on(rb, 'scroll', () => { if (held) settle(); }, { passive: true });
+      resized = () => { const k = set; measure(); if (k && set && k !== set) { rb.scrollLeft *= set / k; from *= set / k; } if (!finger) home(); };
+      off.push(() => clearTimeout(idle));
+      start();
+      return;
+    }
+
+    start();
     on(rb, 'pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; drag = { start: e.clientX, from: x, last: e.clientX, t: performance.now(), moved: false }; vel = 0; });
     on(rb, 'pointermove', e => {
       const d = drag; if (!d) return;
@@ -540,8 +583,11 @@ export function bindPdp(p, api) {
       vel = vel * 0.6 + ((e.clientX - d.last) / Math.max(now - d.t, 1)) * 1000 * 0.4;
       d.last = e.clientX; d.t = now; x = wrap(d.from + dx); draw();
     });
-    const up = () => { if (!drag) return; drag = null; rb.classList.remove('is-grabbing'); };
+    // Придержали и отпустили: лента не улетает по старой скорости
+    const up = () => { if (!drag) return; if (performance.now() - drag.t > 80) vel = 0; drag = null; rb.classList.remove('is-grabbing'); };
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => on(rb, ev, up));
+    // Тачпад: два пальца вбок листают ленту, а не уводят браузер на прошлую страницу
+    on(rb, 'wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); vel = 0; x = wrap(x - e.deltaX); draw(); }, { passive: false });
   })();
 
   // Сплит: строка раскрывает график; закрывается повторным нажатием, кликом мимо и Esc

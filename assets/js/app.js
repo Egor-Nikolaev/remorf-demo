@@ -1,5 +1,5 @@
-import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js';
-import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js';
+import { PRODUCTS, CATEGORIES, COLORS, COVERS, FAQ, INFO, rub, byId, colorOf, TEDDY } from './data.js?v=1.1.5';
+import { renderPdp, bindPdp, twoTone, bind, swatches, TEXTURES, arrives, faqSec, bindQa, bindScenes, icon, plusBadge } from './pdp.js?v=1.1.5';
 
 const app = document.getElementById('app');
 // Показ одной карточки (<meta name="solo">): id товара или пусто, если показываем весь сайт

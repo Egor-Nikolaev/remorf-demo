@@ -147,7 +147,7 @@ model-viewer.is-loaded .mv-load { opacity: 0; }
 .drawer__head { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 16px 16px 24px; border-bottom: 1px solid #ECECEA; }
 .drawer__title { margin: 0; font-size: var(--fs-s); line-height: 1.15; letter-spacing: -.015em; font-weight: 500; font-feature-settings: var(--ss); }
 .drawer__count { margin: 0; line-height: 1.4; font-size: 14px; color: var(--muted); }
-.drawer__list { overflow-y: auto; flex: 1; }
+.drawer__list { overflow-y: auto; flex: 1; overscroll-behavior: contain; }
 .drawer__item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 16px; padding: 20px 24px; align-items: start; }
 .drawer__item img { width: 88px; height: 88px; border-radius: var(--r-s); object-fit: cover; background: var(--surface); }
 .drawer__item p { margin: 0 0 4px; font-size: 16px; line-height: 1.1; font-weight: 500; font-feature-settings: var(--ss); }
@@ -168,6 +168,16 @@ model-viewer.is-loaded .mv-load { opacity: 0; }
 .drawer__facts li { display: flex; align-items: center; gap: 8px; }
 .drawer__facts img { width: auto; height: 14px; }
 .drawer__foot .buybtn { flex: none; height: 64px; padding: 0 24px; }
+@media (max-width: 359px) { .drawer .line__ctl { gap: 2px; } .drawer .line__rm { padding: 0 6px; } }
+/* Телефон боком: низ корзины сжат, чтобы товар и количество были видны */
+@media (max-height: 480px) {
+  .drawer__head { padding-top: 10px; padding-bottom: 8px; }
+  .drawer__item { padding-top: 12px; padding-bottom: 12px; }
+  .drawer__foot { padding: 10px 24px 12px; gap: 10px; }
+  .drawer__facts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .drawer__facts li:last-child { display: none; }
+  .drawer__foot .buybtn { height: 52px; }
+}
 
 /* Подвал: светлый, полосы живут только здесь */
 .foot { margin-top: calc(var(--gap-section) / 2); padding-bottom: 24px; }
